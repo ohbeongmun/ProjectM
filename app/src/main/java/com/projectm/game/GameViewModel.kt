@@ -1,0 +1,83 @@
+package com.projectm.game
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModel
+import com.projectm.Logs
+
+/**
+ * 한 판의 상태를 들고 있는 ViewModel (명세서 4.2). 화면 구성이 바뀌어 액티비티가 다시 만들어져도 판이 유지된다.
+ * 게임 세계([world])는 Compose 상태가 아닌 일반 객체이고, 화면에는 아래 Compose 상태로만 알린다.
+ * - [phase]: 패널 표시 여부와 게임 루프 LaunchedEffect 의 키
+ * - [frameTick]: 루프가 매 프레임 1 올린다. GameCanvas 의 그리기 람다 안에서만 읽는다
+ * - HUD 값: 값이 바뀔 때만 고친다
+ *
+ * game/ 패키지에서 Compose 런타임·안드로이드 로그를 쓰는 유일한 클래스다 (로직과 화면을 잇는 자리).
+ */
+class GameViewModel : ViewModel() {
+
+    lateinit var world: World
+        private set
+
+    /** 판 번호. 새 판마다 1 증가. 게임 루프 LaunchedEffect 의 키 */
+    var runId = 0
+        private set
+
+    /** 마지막으로 시작한 판의 runToken (ProjectMApp). 같은 값이면 새 판을 만들지 않는다 */
+    private var startedToken = -1
+
+    var phase by mutableStateOf(Phase.Playing)
+        private set
+
+    var frameTick by mutableLongStateOf(0L)
+        private set
+
+    // ---- HUD (값이 바뀔 때만 갱신) ----
+    var hudSeconds by mutableIntStateOf(0)
+        private set
+
+    // ---- 코루틴 번호 (로그용). 재구성과 관계없이 이어지도록 여기 둔다 ----
+    private var loopSeq = 0
+
+    fun nextLoopId(): Int = ++loopSeq
+
+    /**
+     * 캐릭터를 고를 때마다 바뀌는 [runToken] 으로 새 판을 시작한다.
+     * 같은 토큰이면(재구성·구성 변경) 아무것도 하지 않아 판이 유지된다. 지금 판 번호를 돌려준다.
+     */
+    fun startRunIfNew(runToken: Int, character: CharacterId): Int {
+        if (runToken == startedToken) return runId
+        startedToken = runToken
+        world = World(character)
+        runId++
+        frameTick = 0L
+        hudSeconds = 0
+        Logs.state("run start run=$runId character=$character")
+        phase = Phase.Playing
+        Logs.state("phase -> Playing (reason=run start)")
+        return runId
+    }
+
+    /** 단계 전환은 여기서만 한다 (명세서 3.1). 결과가 정해진 뒤에는 바꾸지 않는다 */
+    fun setPhase(next: Phase, reason: String) {
+        val current = phase
+        if (current == next || current == Phase.Result) return
+        phase = next
+        Logs.state("phase $current -> $next (reason=$reason)")
+    }
+
+    /** 게임 루프가 한 프레임마다 부른다: 세계 업데이트 → frameTick 증가 → HUD 갱신 */
+    fun step(dt: Float) {
+        world.update(dt)
+        frameTick++
+        val seconds = world.time.toInt()
+        if (seconds != hudSeconds) hudSeconds = seconds
+    }
+
+    override fun onCleared() {
+        Logs.state("GameViewModel cleared")
+    }
+}

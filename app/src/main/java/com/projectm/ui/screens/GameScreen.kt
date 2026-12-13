@@ -3,18 +3,81 @@ package com.projectm.ui.screens
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.keepScreenOn
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.projectm.Logs
+import com.projectm.config.GameConfig
 import com.projectm.game.CharacterId
+import com.projectm.game.GameViewModel
+import com.projectm.game.Phase
+import com.projectm.ui.game.GameCanvas
+import com.projectm.ui.game.Hud
+import kotlinx.coroutines.CancellationException
+import kotlin.math.min
 
-/** 인게임 화면. 다음 커밋에서 게임 루프·그리기를 붙인다 (지금은 자리만) */
+/**
+ * 인게임 화면 (명세서 4.1). [GameViewModel] 을 갖고, 게임 루프 코루틴 ①을 돌린다.
+ * 게임 세계는 [Phase.Playing] 일 때만 움직인다.
+ */
 @Composable
 fun GameScreen(character: CharacterId, runToken: Int, onExit: () -> Unit) {
+    val vm: GameViewModel = viewModel()
+    // 캐릭터를 새로 골랐을 때만 새 판. 재구성·구성 변경에서는 판을 유지한다
+    val runId = remember(runToken) { vm.startRunIfNew(runToken, character) }
+
+    DisposableEffect(Unit) {
+        Logs.state("GameScreen enter")
+        onDispose { Logs.state("GameScreen dispose") }
+    }
+
+    GameLoop(vm, runId)
+
     BackHandler(onBack = onExit)
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text("게임 화면 (${character.name}, 판 $runToken)", color = Color.White)
+
+    // 게임 화면에서만 화면 꺼짐 방지 (명세서 2장)
+    Box(Modifier.fillMaxSize().keepScreenOn()) {
+        GameCanvas(vm, Modifier.fillMaxSize())
+        Hud(seconds = vm.hudSeconds)
     }
 }
+
+/**
+ * 코루틴 ① 게임 루프 (명세서 5.1, 5.2).
+ * 키는 (실행 여부, 판 번호). phase 가 Playing 이 아니게 되면 키가 바뀌어 이 코루틴이 취소된다.
+ * 루프를 빠져나오는 별도 플래그는 쓰지 않는다 (취소 하나로 통일).
+ */
+@Composable
+private fun GameLoop(vm: GameViewModel, runId: Int) {
+    val running = vm.phase == Phase.Playing
+    LaunchedEffect(running, runId) {
+        if (!running) return@LaunchedEffect
+        val id = vm.nextLoopId()
+        // 새 루프는 이전 프레임 시각을 버린다 (재개 직후 한꺼번에 시간이 흐르지 않게, 2장)
+        var last = -1L
+        var frames = 0
+        Logs.coro("[loop#$id] start run=$runId gameTime=${Logs.time(vm.world.time)}")
+        // 매 프레임 람다를 새로 만들지 않도록 한 번만 만든다
+        val onFrame: (Long) -> Unit = { now ->
+            val dt = if (last < 0L) 0f else min((now - last) / NANOS_PER_SECOND, GameConfig.MAX_FRAME_DT)
+            last = now
+            vm.step(dt)
+            frames++
+        }
+        try {
+            while (true) withFrameNanos(onFrame)
+        } catch (e: CancellationException) {
+            Logs.coro("[loop#$id] cancelled phase=${vm.phase} frames=$frames gameTime=${Logs.time(vm.world.time)}")
+            throw e // 취소 예외는 반드시 다시 던진다
+        } finally {
+            Logs.coro("[loop#$id] end")
+        }
+    }
+}
+
+private const val NANOS_PER_SECOND = 1_000_000_000f
