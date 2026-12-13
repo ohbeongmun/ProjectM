@@ -1,0 +1,53 @@
+// Compose판 앱 모듈 (명세서 v3). AGP 9 내장 Kotlin 사용: kotlin-android 플러그인은 붙이지 않는다
+apply plugin: 'com.android.application'
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+
+// 의존성 버전 (명세서 2.1 허용 목록)
+// Compose 1.13.x (BOM 2026.11.01 이후)는 compileSdk 37.1 이 필요하다. 설치된 SDK 는 37.0 이라
+// 37.0 으로 빌드되는 마지막 계열인 1.12.1 (BOM 2026.09.00) 을 쓴다
+def composeBomVersion = '2026.09.00'
+def activityComposeVersion = '1.13.0'
+def lifecycleVersion = '2.11.1'
+
+android {
+    namespace = 'com.projectm'
+    compileSdk = 37
+
+    defaultConfig {
+        // libGDX판과 같은 ID: 설치하면 기존 앱을 덮어쓴다 (libGDX 모듈은 C4 에서 삭제)
+        applicationId = 'com.projectm'
+        minSdk = 26
+        targetSdk = 37
+        versionCode = 2
+        versionName = '2.0-compose'
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        compose = true
+        buildConfig = true // 테스트 패널 디버그 빌드 판별 (BuildConfig.DEBUG, 명세서 14.4)
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled = false
+        }
+    }
+}
+
+dependencies {
+    implementation platform("androidx.compose:compose-bom:$composeBomVersion")
+    implementation 'androidx.compose.ui:ui'
+    implementation 'androidx.compose.foundation:foundation'
+    implementation 'androidx.compose.material3:material3'
+    implementation 'androidx.compose.ui:ui-tooling-preview'
+    debugImplementation 'androidx.compose.ui:ui-tooling'
+
+    implementation "androidx.activity:activity-compose:$activityComposeVersion"
+    implementation "androidx.lifecycle:lifecycle-viewmodel-compose:$lifecycleVersion"
+    implementation "androidx.lifecycle:lifecycle-runtime-compose:$lifecycleVersion"
+}

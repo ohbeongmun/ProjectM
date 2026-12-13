@@ -20,4 +20,5 @@ dependencyResolutionManagement {
 
 rootProject.name = 'ProjectM'
 
-include 'core', 'android', 'lwjgl3'
+// app: Compose판 (명세서 v3). core·android·lwjgl3 은 libGDX판으로 C4 에서 지운다
+include 'core', 'android', 'lwjgl3', 'app'
