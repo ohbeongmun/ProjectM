@@ -32,6 +32,7 @@ fun GameCanvas(vm: GameViewModel, modifier: Modifier = Modifier) {
         world.camera.follow(world.playerPos, world.mapWidth, world.mapHeight)
         val scale = size.height / world.camera.viewHeight
         drawFloor(world, scale)
+        drawEnemies(world, scale)
         drawPlayer(world, scale)
     }
 }
@@ -69,6 +70,26 @@ private fun DrawScope.drawFloor(world: World, scale: Float) {
         val y = sy(world, gy, scale)
         drawLine(GRID, Offset(0f, y), Offset(size.width, y), stroke)
         gy += spacing
+    }
+}
+
+/** 화면 밖이면 true (그리지 않는다, 15장). [r] 은 물체 반지름 */
+private fun outOfView(world: World, x: Float, y: Float, r: Float): Boolean {
+    val c = world.camera
+    return x + r < c.left || x - r > c.right || y + r < c.bottom || y - r > c.top
+}
+
+/** 적 (15장): 색 원. 맞으면 0.1초 흰색. World 가 y 큰 순서로 정렬해 두어 아래쪽 적이 앞에 보인다 */
+private fun DrawScope.drawEnemies(world: World, scale: Float) {
+    val enemies = world.enemies
+    for (i in enemies.indices) {
+        val e = enemies[i]
+        if (outOfView(world, e.position.x, e.position.y, e.radius)) continue
+        drawCircle(
+            if (e.flashTimeLeft > 0f) Color.White else Color(e.color),
+            radius = e.radius * scale,
+            center = Offset(sx(world, e.position.x, scale), sy(world, e.position.y, scale)),
+        )
     }
 }
 

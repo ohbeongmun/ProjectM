@@ -4,6 +4,7 @@ package com.projectm.config
  * 모든 밸런스·조작 수치 (명세서 1장 3번). 다른 파일에는 숫자를 직접 쓰지 않는다.
  * 값은 사용자가 요청할 때만 바꾼다 (16장). 단위: 거리 u, 시간 초, 화면 크기 dp.
  * 색은 0xAARRGGBB (게임 로직이 Compose 를 import 하지 않도록 숫자로 둔다).
+ * libGDX판의 assets/data 폴더 JSON 값을 그대로 옮겼다 (C2).
  */
 object GameConfig {
 
@@ -17,13 +18,140 @@ object GameConfig {
     /** 게임 루프 한 프레임 시간 상한 (1/30초) */
     const val MAX_FRAME_DT = 1f / 30f
 
-    // ---- 플레이어 (7.1, 7.2) ----
+    // ---- 플레이어 기본 능력치 (7.1) ----
+    const val PLAYER_MAX_HP = 100f
     const val PLAYER_MOVE_SPEED = 2.0f
+    const val PLAYER_ATTACK_MULTIPLIER = 1.0f
+    const val PLAYER_COOLDOWN_MULTIPLIER = 1.0f
+    const val PLAYER_AREA_MULTIPLIER = 1.0f
+    const val PLAYER_PROJECTILE_SPEED_MULTIPLIER = 1.0f
+    const val PLAYER_ARMOR = 0f
+    const val PLAYER_PICKUP_RANGE = 0.8f
     const val PLAYER_RADIUS = 0.3f
+    /** 쿨타임 배율 최소값 (7.1) */
+    const val MIN_COOLDOWN_MULTIPLIER = 0.4f
+    /** 받는 피해 최소값 (7.1) */
+    const val MIN_DAMAGE_TAKEN = 1f
+
+    // ---- 조작 (7.2, 7.3) ----
     /** 조이스틱 반경 (dp). 방향만 쓰고 항상 최고 속도 */
     const val JOYSTICK_RADIUS_DP = 60f
     /** 중심에서 이 안쪽은 멈춤 (dp) */
     const val JOYSTICK_DEAD_ZONE_DP = 10f
+    const val DODGE_BUTTON_DIAMETER_DP = 80f
+
+    // ---- 회피 (7.3) ----
+    const val DODGE_DURATION = 0.2f
+    const val DODGE_DISTANCE = 1.6f
+    const val DODGE_INVINCIBLE_TIME = 0.3f
+    const val DODGE_COOLDOWN = 3.0f
+
+    // ---- 피격 (7.4) ----
+    const val HIT_INVINCIBLE_TIME = 1.0f
+    const val HIT_VIBRATE_MS = 40L
+
+    // ---- 넉백·적끼리 밀어내기 (10.5) ----
+    /** 넉백 중 추적 정지 시간 */
+    const val KNOCKBACK_STUN_TIME = 0.15f
+    const val KNOCKBACK_RESIST_NORMAL = 0.0f
+    /** 적끼리 밀어내는 세기 (초당 겹침 해소 비율). 명세서에 없어 libGDX판에서 임의로 정한 값 */
+    const val ENEMY_SEPARATION_RATE = 12.0f
+    /** 공간 분할 칸 크기 (u). 적 지름보다 크게 */
+    const val GRID_CELL_SIZE = 1f
+
+    // ---- 경험치 (9.1) ----
+    /** 레벨 n → n+1 필요 경험치 = START + STEP × (n − 1) */
+    const val EXP_START = 10
+    const val EXP_STEP = 20
+    /** 끌림 속도 (u/초) */
+    const val PICKUP_PULL_SPEED = 10f
+    /** 맵 위 경험치 젬 최대 수. 넘으면 오래된 젬부터 합친다 */
+    const val MAX_GEMS = 150
+
+    // ---- 레벨업 (9.2) ----
+    const val LEVEL_UP_CARD_COUNT = 3
+    const val WEIGHT_OWNED_WEAPON = 3f
+    const val WEIGHT_OWNED_PASSIVE = 3f
+    const val WEIGHT_NEW_WEAPON = 2f
+    const val WEIGHT_NEW_PASSIVE = 2f
+    /** 후보가 없을 때 "체력 회복" 카드의 회복 비율 */
+    const val LEVEL_UP_FALLBACK_HEAL_RATIO = 0.3f
+    /** 무기·패시브 합쳐 슬롯 수 (8.1) */
+    const val SLOT_COUNT = 6
+
+    // ---- 드롭 (10.2) ----
+    /** 일반 적 회복 아이템 확률 (0.5%) */
+    const val NORMAL_HEAL_CHANCE = 0.005f
+    /** 회복 아이템 회복량 (최대 체력 비율) */
+    const val HEAL_ITEM_RATIO = 0.2f
+
+    // ---- 일반 적 A~D (10.2) ----
+    class EnemySpec(
+        val id: String,
+        val hp: Float,
+        val speed: Float,
+        val contactDamage: Float,
+        val exp: Int,
+        val radius: Float,
+        val color: Long,
+    )
+
+    val ENEMY_A = EnemySpec("A", hp = 10f, speed = 1.2f, contactDamage = 10f, exp = 1, radius = 0.3f, color = 0xFFE04848)
+    val ENEMY_B = EnemySpec("B", hp = 25f, speed = 1.68f, contactDamage = 16f, exp = 2, radius = 0.3f, color = 0xFFF08C28)
+    val ENEMY_C = EnemySpec("C", hp = 60f, speed = 0.96f, contactDamage = 20f, exp = 3, radius = 0.3f, color = 0xFF9050D0)
+    val ENEMY_D = EnemySpec("D", hp = 100f, speed = 1.44f, contactDamage = 24f, exp = 5, radius = 0.3f, color = 0xFF8C1E1E)
+
+    // ---- 스폰 (10.4) ----
+    class SpawnPhase(
+        val start: Float,
+        val end: Float,
+        val enemy: EnemySpec,
+        /** 화면 내 최대 일반 적 */
+        val maxAlive: Int,
+        val interval: Float,
+        val count: Int,
+    )
+
+    val SPAWN_PHASES = listOf(
+        SpawnPhase(start = 0f, end = 120f, enemy = ENEMY_A, maxAlive = 20, interval = 1.0f, count = 3),
+        SpawnPhase(start = 120f, end = 240f, enemy = ENEMY_B, maxAlive = 40, interval = 1.0f, count = 4),
+        SpawnPhase(start = 240f, end = 360f, enemy = ENEMY_C, maxAlive = 60, interval = 1.0f, count = 5),
+        SpawnPhase(start = 360f, end = 480f, enemy = ENEMY_D, maxAlive = 80, interval = 0.8f, count = 6),
+    )
+    /** 생성 위치: 카메라 화면 경계에서 이만큼 바깥 */
+    const val SPAWN_MARGIN = 1.0f
+
+    // ---- 무기: 단검 (8.2) ----
+    class DaggerLevel(val damage: Float, val cooldown: Float, val count: Int, val pierce: Int)
+
+    const val DAGGER_KNOCKBACK = 0.2f
+    const val DAGGER_SPEED = 8.0f
+    const val DAGGER_LIFETIME = 1.5f
+    const val DAGGER_HIT_RADIUS = 0.15f
+    const val DAGGER_SPREAD_DEG = 10f
+    val DAGGER_LEVELS = listOf(
+        DaggerLevel(damage = 10f, cooldown = 1.0f, count = 1, pierce = 1),
+        DaggerLevel(damage = 10f, cooldown = 1.0f, count = 2, pierce = 1),
+        DaggerLevel(damage = 15f, cooldown = 1.0f, count = 2, pierce = 1),
+        DaggerLevel(damage = 15f, cooldown = 1.0f, count = 3, pierce = 1),
+        DaggerLevel(damage = 20f, cooldown = 1.0f, count = 3, pierce = 1),
+    )
+
+    // ---- 무기: 유도 구슬 (8.2) ----
+    class OrbLevel(val damage: Float, val cooldown: Float, val count: Int)
+
+    const val ORB_KNOCKBACK = 0.2f
+    const val ORB_SPEED = 6.0f
+    const val ORB_TURN_RATE_DEG = 360f
+    const val ORB_LIFETIME = 3.0f
+    const val ORB_HIT_RADIUS = 0.18f
+    val ORB_LEVELS = listOf(
+        OrbLevel(damage = 12f, cooldown = 1.2f, count = 1),
+        OrbLevel(damage = 12f, cooldown = 1.2f, count = 2),
+        OrbLevel(damage = 12f, cooldown = 1.05f, count = 2),
+        OrbLevel(damage = 12f, cooldown = 1.05f, count = 3),
+        OrbLevel(damage = 12f, cooldown = 0.9f, count = 3),
+    )
 
     // ---- 캐릭터 (7.5, 15장) ----
     const val ASSASSIN_COLOR = 0xFFFFFFFF
