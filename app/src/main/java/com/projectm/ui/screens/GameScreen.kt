@@ -18,6 +18,7 @@ import com.projectm.game.GameViewModel
 import com.projectm.game.Phase
 import com.projectm.ui.game.GameCanvas
 import com.projectm.ui.game.Hud
+import com.projectm.ui.game.TouchLayer
 import kotlinx.coroutines.CancellationException
 import kotlin.math.min
 
@@ -43,6 +44,7 @@ fun GameScreen(character: CharacterId, runToken: Int, onExit: () -> Unit) {
     // 게임 화면에서만 화면 꺼짐 방지 (명세서 2장)
     Box(Modifier.fillMaxSize().keepScreenOn()) {
         GameCanvas(vm, Modifier.fillMaxSize())
+        TouchLayer(vm, Modifier.fillMaxSize())
         Hud(seconds = vm.hudSeconds)
     }
 }
