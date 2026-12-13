@@ -29,7 +29,7 @@ class GameViewModel : ViewModel() {
     /** 마지막으로 시작한 판의 runToken (ProjectMApp). 같은 값이면 새 판을 만들지 않는다 */
     private var startedToken = -1
 
-    var phase by mutableStateOf(Phase.Playing)
+    var phase by mutableStateOf(Phase.Countdown)
         private set
 
     var frameTick by mutableLongStateOf(0L)
@@ -41,8 +41,11 @@ class GameViewModel : ViewModel() {
 
     // ---- 코루틴 번호 (로그용). 재구성과 관계없이 이어지도록 여기 둔다 ----
     private var loopSeq = 0
+    private var countdownSeq = 0
 
     fun nextLoopId(): Int = ++loopSeq
+
+    fun nextCountdownId(): Int = ++countdownSeq
 
     /**
      * 캐릭터를 고를 때마다 바뀌는 [runToken] 으로 새 판을 시작한다.
@@ -56,8 +59,9 @@ class GameViewModel : ViewModel() {
         frameTick = 0L
         hudSeconds = 0
         Logs.state("run start run=$runId character=$character")
-        phase = Phase.Playing
-        Logs.state("phase -> Playing (reason=run start)")
+        // 판 시작 직후는 카운트다운 (명세서 3.1)
+        phase = Phase.Countdown
+        Logs.state("phase -> Countdown (reason=run start)")
         return runId
     }
 

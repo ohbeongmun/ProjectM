@@ -16,6 +16,7 @@ import com.projectm.config.GameConfig
 import com.projectm.game.CharacterId
 import com.projectm.game.GameViewModel
 import com.projectm.game.Phase
+import com.projectm.ui.game.CountdownOverlay
 import com.projectm.ui.game.GameCanvas
 import com.projectm.ui.game.Hud
 import com.projectm.ui.game.TouchLayer
@@ -46,6 +47,7 @@ fun GameScreen(character: CharacterId, runToken: Int, onExit: () -> Unit) {
         GameCanvas(vm, Modifier.fillMaxSize())
         TouchLayer(vm, Modifier.fillMaxSize())
         Hud(seconds = vm.hudSeconds)
+        if (vm.phase == Phase.Countdown) CountdownOverlay(vm)
     }
 }
 
