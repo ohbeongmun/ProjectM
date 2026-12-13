@@ -6,7 +6,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.keepScreenOn
@@ -19,6 +22,8 @@ import com.projectm.game.Phase
 import com.projectm.ui.game.CountdownOverlay
 import com.projectm.ui.game.GameCanvas
 import com.projectm.ui.game.Hud
+import com.projectm.ui.game.PausePanel
+import com.projectm.ui.game.ResultPanel
 import com.projectm.ui.game.TouchLayer
 import kotlinx.coroutines.CancellationException
 import kotlin.math.min
@@ -40,14 +45,45 @@ fun GameScreen(character: CharacterId, runToken: Int, onExit: () -> Unit) {
 
     GameLoop(vm, runId)
 
-    BackHandler(onBack = onExit)
+    // "나가기" 확인 창. 뒤로 가기가 먼저 닫아야 해서 여기 둔다 (화면 전용 상태)
+    var confirmQuit by remember { mutableStateOf(false) }
+
+    /*
+     * 뒤로 가기 (명세서 3.3)
+     * - Playing·Countdown: 일시정지
+     * - Paused: 확인 창이 있으면 닫고, 없으면 계속하기(→ Countdown)
+     * - LevelUp: 무시
+     * - Result: 메인 메뉴
+     */
+    BackHandler {
+        when (vm.phase) {
+            Phase.Playing, Phase.Countdown -> vm.pause("back")
+            Phase.Paused -> if (confirmQuit) confirmQuit = false else vm.resume("back")
+            Phase.LevelUp -> Unit
+            Phase.Result -> onExit()
+        }
+    }
 
     // 게임 화면에서만 화면 꺼짐 방지 (명세서 2장)
     Box(Modifier.fillMaxSize().keepScreenOn()) {
         GameCanvas(vm, Modifier.fillMaxSize())
         TouchLayer(vm, Modifier.fillMaxSize())
-        Hud(seconds = vm.hudSeconds)
-        if (vm.phase == Phase.Countdown) CountdownOverlay(vm)
+        Hud(seconds = vm.hudSeconds, onPause = { vm.pause("pause button") })
+        when (vm.phase) {
+            Phase.Countdown -> CountdownOverlay(vm)
+            Phase.Paused -> PausePanel(
+                confirmQuit = confirmQuit,
+                onResume = { vm.resume("resume button") },
+                onQuitPressed = { confirmQuit = true },
+                onQuitConfirmed = {
+                    confirmQuit = false
+                    vm.quitRun()
+                },
+                onQuitCancelled = { confirmQuit = false },
+            )
+            Phase.Result -> ResultPanel(vm.resultVictory, vm.hudSeconds, onMainMenu = onExit)
+            Phase.Playing, Phase.LevelUp -> Unit
+        }
     }
 }
 

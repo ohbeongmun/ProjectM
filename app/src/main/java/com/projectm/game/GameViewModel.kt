@@ -35,6 +35,10 @@ class GameViewModel : ViewModel() {
     var frameTick by mutableLongStateOf(0L)
         private set
 
+    /** 결과 (Result 단계에서만 의미 있음) */
+    var resultVictory by mutableStateOf(false)
+        private set
+
     // ---- HUD (값이 바뀔 때만 갱신) ----
     var hudSeconds by mutableIntStateOf(0)
         private set
@@ -58,6 +62,7 @@ class GameViewModel : ViewModel() {
         runId++
         frameTick = 0L
         hudSeconds = 0
+        resultVictory = false
         Logs.state("run start run=$runId character=$character")
         // 판 시작 직후는 카운트다운 (명세서 3.1)
         phase = Phase.Countdown
@@ -71,6 +76,23 @@ class GameViewModel : ViewModel() {
         if (current == next || current == Phase.Result) return
         phase = next
         Logs.state("phase $current -> $next (reason=$reason)")
+    }
+
+    /** 일시정지: Playing·Countdown 에서만 (명세서 3.1) */
+    fun pause(reason: String) {
+        if (phase == Phase.Playing || phase == Phase.Countdown) setPhase(Phase.Paused, reason)
+    }
+
+    /** 일시정지 창에서 계속하기 → 카운트다운부터 (명세서 3.1) */
+    fun resume(reason: String) {
+        if (phase == Phase.Paused) setPhase(Phase.Countdown, reason)
+    }
+
+    /** 일시정지 창의 "나가기" → 패배 (명세서 3.2) */
+    fun quitRun() {
+        if (phase != Phase.Paused) return
+        resultVictory = false
+        setPhase(Phase.Result, "quit")
     }
 
     /** 게임 루프가 한 프레임마다 부른다: 세계 업데이트 → frameTick 증가 → HUD 갱신 */
