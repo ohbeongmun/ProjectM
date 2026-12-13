@@ -466,3 +466,26 @@
 - 이 폴더는 git 저장소가 아니었음. 사용자 요청으로 `git init` 후 libGDX판 전체를 첫 커밋(363bc6c)으로 올리고 `libgdx-final` 태그. 원격 저장소는 아직 없음 (사용자가 만듦)
 - 추가: `REPORT_NOTES.md` (19.1 양식, 실행 결과 없이 틀과 사실만)
 - 코드·Gradle 파일 변경 없음
+
+## C1 — Compose 골격과 요건 확보 (2026-12-13)
+
+### 커밋
+- b024cc1 app 모듈 골격 / 53c92f9 게임 루프 ① / 50e8def 조이스틱 / 1aeb05a 카운트다운 ② / 15542c8 일시정지·결과·뒤로 가기 / 1ca46a2 생명주기
+
+### 파일 (app/src/main/java/com/projectm/)
+- `MainActivity`, `ProjectMApp`(screen·캐릭터·runToken, rememberSaveable), `Logs`(PM_CORO·PM_STATE·PM_EXP)
+- `config/GameConfig`
+- `game/`: `GameViewModel`, `World`, `Camera`, `Vec2`, `Phase`, `CharacterId`
+- `ui/screens/`: `MainMenuScreen`, `CharacterSelectScreen`, `GameScreen`(루프 ①, 생명주기, BackHandler)
+- `ui/game/`: `GameCanvas`, `TouchLayer`, `Joystick`, `Hud`, `CountdownOverlay`(②), `PausePanel`, `ResultPanel`
+- `ui/components/`: `GameButton`, `ConfirmOverlay`
+- Gradle: `settings.gradle`(app 포함), 루트 `build.gradle`(Compose 컴파일러 플러그인, app 을 JVM 설정에서 제외), `app/build.gradle`
+- `res/` 에는 `values/strings.xml`(앱 이름)만. `res/layout/` 없음
+
+### 의존성 (명세서 2.1 허용 목록)
+- Compose BOM 2026.09.00 (Compose 1.12.1), activity-compose 1.13.0, lifecycle-viewmodel-compose·lifecycle-runtime-compose 2.11.1, material3, ui-tooling(디버그)
+- 최신 BOM(Compose 1.13.x)은 compileSdk 37.1 이 필요해 빌드 실패 → 37.0 으로 되는 버전 사용
+
+### 확인 결과
+- `:app:assembleDebug`, `:app:lintDebug` 성공
+- 에뮬레이터 실행·Logcat 확인은 아직 하지 않음 (사용자가 실행)

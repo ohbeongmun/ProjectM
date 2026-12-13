@@ -7,6 +7,13 @@
 | 해시 | 날짜 | 내용 |
 | --- | --- | --- |
 | 363bc6c | 2026-12-13 | libGDX판 최종 상태 (태그 `libgdx-final`). git 저장소가 없던 상태에서 만든 첫 커밋이라 libGDX판 1~9단계가 한 커밋에 들어 있음 |
+| 4edbc1d | 2026-12-13 | C0: REPORT_NOTES.md 추가 |
+| b024cc1 | 2026-12-13 | C1: app 모듈 골격 (MainActivity, ProjectMApp screen 상태, 메뉴·캐릭터 선택) |
+| 53c92f9 | 2026-12-13 | C1: 게임 루프 코루틴 ① (GameViewModel, World, Camera, Vec2, GameCanvas, Hud) |
+| 50e8def | 2026-12-13 | C1: 조이스틱 입력 (TouchLayer, Joystick) |
+| 1aeb05a | 2026-12-13 | C1: 카운트다운 코루틴 ② (CountdownOverlay) |
+| 15542c8 | 2026-12-13 | C1: 일시정지·결과 패널, BackHandler 규칙 |
+| 1ca46a2 | 2026-12-13 | C1: 생명주기 관찰 (ON_PAUSE → Paused) |
 
 ## 코루틴 (동결 기준)
 | # | 이름 | 파일:줄 (시작) | 취소 처리 파일:줄 | 키 |
@@ -26,6 +33,9 @@
 - 상태 배치 후보 1: 모든 게임 상태를 `GameScreen` 의 `remember` 에 두기 (ViewModel 없이). 명세서 4.2는 `GameViewModel` 에 둠
 - 상태 배치 후보 2: HUD 값을 하나의 데이터 클래스로 묶어 `StateFlow` 로 내보내고 `collectAsStateWithLifecycle` 로 받기. 명세서 4.2는 값마다 별도 `mutableStateOf`
 - 상태 배치 후보 3: `World` 전체를 Compose 상태(`mutableStateListOf` 등)로 두기. 명세서 4.2는 일반 Kotlin 객체 + `frameTick`
+- 새 판 시작: `viewModel(key = "run$token")` 로 판마다 ViewModel 을 따로 만드는 방법도 있었으나, 이전 판 ViewModel 이 액티비티가 끝날 때까지 남는다. 하나의 ViewModel 에 `startRunIfNew(runToken)` 으로 판을 바꾸는 쪽으로 함
+- 카운트다운 코루틴 위치: `GameScreen` 에서 `LaunchedEffect(phase)` 로 돌리는 방법 대신, Countdown 일 때만 화면에 들어오는 `CountdownOverlay` 안의 `LaunchedEffect(Unit)` 로 둠 (화면에서 빠지면 취소)
+- 게임 루프 프레임 람다: `withFrameNanos { ... }` 를 매 반복 새로 쓰는 대신 `onFrame` 람다를 한 번 만들어 재사용 (매 프레임 객체 생성 금지 규칙)
 
 ## 버그 기록
 | 증상 | 원인 | 해결 | 커밋 |
@@ -34,3 +44,10 @@
 
 ## 임의 결정
 - C0: 명세서 v3는 사용자가 이미 `docs/ProjectM_AndroidSpec.md` 에 넣어 두었다. 루트로 옮기지 않고 그 위치를 그대로 쓴다
+- C1: Compose BOM 은 2026.09.00 (Compose 1.12.1). 더 새 BOM(Compose 1.13.x)은 compileSdk 37.1 이 필요하고 설치된 SDK 는 37.0 이라 빌드가 실패했다
+- C1: `applicationId` 는 libGDX판과 같은 `com.projectm` (설치하면 libGDX판을 덮어씀)
+- C1: `GameViewModel` 은 명세서 2.2 폴더 구조대로 `game/` 에 두었고, Compose 런타임(`mutableStateOf`)·`Log` 를 쓰는 유일한 `game/` 클래스다. `World`·`Camera`·`Vec2`·`Phase` 는 순수 Kotlin
+- C1: 로그 태그·함수는 `Logs.kt` 한 곳에 모음. 공용 버튼·확인 창은 `ui/components/` (명세서 2.2 에 없는 폴더)
+- C1: 카메라는 `game/Camera.kt` 로 따로 둠 (명세서 2.2 목록에 없음). C2 의 스폰 위치 계산이 화면 범위를 써야 해서
+- C1: 회피 버튼은 C1 범위(원 하나와 조이스틱 이동)에 없어 C2 로 미룸
+- C1: 결과 패널은 C2 항목이지만, "나가기 → 패배 → 메인 메뉴"(화면 이탈 시나리오)에 필요해 간단한 형태(결과·시간)로 먼저 만듦
