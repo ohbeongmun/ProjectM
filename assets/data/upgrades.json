@@ -1,0 +1,12 @@
+{
+  "_note": "명세서 2.2·10.2: 영구 강화 6종 (두 캐릭터 공통). perLevel 은 단계당 수치: percent 가 true 면 비율(0.05 = 5%), false 면 그대로 더하는 값. reduce 가 true 면 줄어드는 강화(쿨타임). 공격력·쿨타임은 4.1 합산 규칙대로 패시브와 더해지고, 이동 속도·획득 범위는 기본값에 곱한다. costs 는 단계별 비용(1단계, 2단계, 3단계), 개수가 최대 단계. nameEn 은 한글 글꼴이 없을 때의 임시 영문",
+  "upgrades": {
+    "Attack": { "name": "공격력", "nameEn": "Attack", "perLevel": 0.05, "percent": true, "reduce": false },
+    "MaxHp": { "name": "최대 체력", "nameEn": "Max HP", "perLevel": 10, "percent": false, "reduce": false },
+    "Armor": { "name": "방어력", "nameEn": "Armor", "perLevel": 1, "percent": false, "reduce": false },
+    "MoveSpeed": { "name": "이동 속도", "nameEn": "Move speed", "perLevel": 0.05, "percent": true, "reduce": false },
+    "Cooldown": { "name": "쿨타임 감소", "nameEn": "Cooldown", "perLevel": 0.03, "percent": true, "reduce": true },
+    "PickupRange": { "name": "획득 범위", "nameEn": "Pickup range", "perLevel": 0.2, "percent": true, "reduce": false }
+  },
+  "costs": [30, 60, 120]
+}

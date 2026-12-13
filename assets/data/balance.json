@@ -1,0 +1,106 @@
+{
+  "_note": "명세서 2.2: 플레이어 기본 능력치, 회피, 피격 무적, 경험치 공식, 레벨업 가중치, 드롭 확률, 보스 등장 시각·제한 시간, 맵 크기, 각종 상한. 비어 있는 항목은 해당 단계에서 채운다.",
+  "player": {
+    "_note": "명세서 4.1. 길이 단위 u (1u = 도트 32px)",
+    "maxHp": 100,
+    "moveSpeed": 2.0,
+    "attackMultiplier": 1.0,
+    "cooldownMultiplier": 1.0,
+    "areaMultiplier": 1.0,
+    "projectileSpeedMultiplier": 1.0,
+    "armor": 0,
+    "pickupRange": 0.8,
+    "collisionRadius": 0.3
+  },
+  "characters": {
+    "_note": "명세서 4.5·13장. 두 캐릭터는 능력치가 같고 시작 무기와 몸 색만 다르다. startWeapon 은 weapons.json 의 무기 이름. nameEn 은 한글 글꼴이 없을 때의 임시 영문",
+    "Assassin": { "name": "암살자", "nameEn": "Assassin", "startWeapon": "Dagger", "color": "FFFFFF" },
+    "Wizard": { "name": "마법사", "nameEn": "Wizard", "startWeapon": "HomingOrb", "color": "8FD8FF" }
+  },
+  "controls": {
+    "_note": "명세서 4.2·4.3. dp 단위",
+    "joystickRadiusDp": 60,
+    "joystickDeadZoneDp": 10,
+    "dodgeButtonDiameterDp": 80
+  },
+  "dodge": {
+    "_note": "명세서 4.3. 초·u 단위",
+    "duration": 0.2,
+    "distance": 1.6,
+    "invincibleTime": 0.3,
+    "cooldown": 3.0
+  },
+  "camera": {
+    "_note": "명세서 2장. 보이는 세로 길이(u). 11.25u면 1080px 화면에서 그림이 정확히 3배",
+    "viewHeight": 11.25
+  },
+  "map": {
+    "_note": "명세서 7.1. 칸 수 (1칸 = 1u)",
+    "width": 40,
+    "height": 40
+  },
+  "time": {
+    "_note": "명세서 2장. 한 프레임 최대 시간(초). 멈췄다 돌아왔을 때 순간이동 방지",
+    "maxFrameDelta": 0.0333
+  },
+  "hit": {
+    "_note": "명세서 4.4. 피격 후 무적(초), 진동 길이(ms)",
+    "invincibleTime": 1.0,
+    "vibrateMs": 40
+  },
+  "knockback": {
+    "_note": "명세서 7.5. stunTime: 넉백 중 추적 정지(초). resist: 넉백 저항 (0 = 그대로, 1 = 안 밀림)",
+    "stunTime": 0.15,
+    "resistNormal": 0.0,
+    "resistElite": 0.5
+  },
+  "enemies": {
+    "_note": "적끼리 밀어내는 세기 (초당 겹침 해소 비율). 명세서에 없는 값이라 임의로 정함. 크면 단단하게, 작으면 더 겹침",
+    "separationRate": 12.0
+  },
+  "experience": {
+    "_note": "명세서 6.1. 레벨 n → n+1 필요 경험치 = start + step × (n − 1)",
+    "start": 10,
+    "step": 20
+  },
+  "levelUpWeights": {
+    "_note": "명세서 6.2. 레벨업 카드 후보 가중치. 새 항목은 빈 슬롯이 있을 때만",
+    "ownedWeapon": 3,
+    "ownedPassive": 3,
+    "newWeapon": 2,
+    "newPassive": 2
+  },
+  "levelUpFallback": {
+    "_note": "명세서 6.2. 후보가 하나도 없을 때의 두 장: 체력 회복 비율, 소울",
+    "healRatio": 0.3,
+    "souls": 10
+  },
+  "pickups": {
+    "_note": "명세서 6.1. 획득 범위 안 아이템이 끌려오는 속도(u/초), 맵 위 경험치 젬 최대 수 (넘으면 오래된 것부터 합침)",
+    "pullSpeed": 10,
+    "maxGems": 150
+  },
+  "drops": {
+    "_note": "명세서 7.2·7.3·1.2. 확률은 0~1 (0.05 = 5%). 일반 적 소울 드롭률의 다른 후보는 0.03. healRatio: 회복 아이템이 최대 체력의 몇 %를 회복하는지",
+    "normalSoulChance": 0.05,
+    "normalSouls": 1,
+    "normalHealChance": 0.005,
+    "healRatio": 0.2,
+    "eliteSouls": 10
+  },
+  "chest": {
+    "_note": "명세서 5.5. 상자는 게임을 멈추지 않고 보상을 바로 적용한다. noticeTime: 화면 위 알림을 보여 주는 시간(초). fallbackSouls: 모두 최대 레벨일 때 소울",
+    "noticeTime": 2.0,
+    "fallbackSouls": 10
+  },
+  "bossTiming": {
+    "_note": "명세서 8.1·8.2. appearTime: 보스 등장 시각(초, 480 = 8:00). timeLimit: 등장 후 제한 시간(초), 넘으면 패배",
+    "appearTime": 480,
+    "timeLimit": 180
+  },
+  "limits": {
+    "_note": "명세서 4.1·5.1. 슬롯 수(무기+패시브), 쿨타임 배율 최소값",
+    "slots": 6,
+    "minCooldownMultiplier": 0.4
+  }
+}

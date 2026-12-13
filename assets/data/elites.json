@@ -1,0 +1,69 @@
+{
+  "_note": "명세서 2.2·7.3: 정예 배율, 정예 A~D의 충돌 반경, 패턴 종류와 패턴 수치. 시간은 초, 길이는 u, 속도는 u/초, 각도는 도(°). 넉백 저항은 balance.json knockback.resistElite",
+  "multipliers": {
+    "_note": "원본 일반 적 능력치에 곱하는 값",
+    "hp": 15,
+    "speed": 0.8,
+    "contactDamage": 2,
+    "exp": 10
+  },
+  "radius": 0.5,
+  "bullet": {
+    "_note": "정예 탄 공통. lifetime 4초 (명세서 7.3). 지름 0.2u → radius 0.1 (명세서 13장)",
+    "lifetime": 4.0,
+    "radius": 0.1
+  },
+  "elites": {
+    "A": {
+      "name": "정예 A",
+      "base": "A",
+      "pattern": "dash",
+      "_note": "돌진: telegraphTime 동안 예고선(length·width)을 보이며 정지 → 예고선 방향으로 length 만큼 speed 로 돌진. 돌진 중 접촉 피해 = damage",
+      "telegraphTime": 1.0,
+      "length": 4.0,
+      "width": 1.0,
+      "speed": 10.0,
+      "cooldown": 4.0,
+      "damage": 25
+    },
+    "B": {
+      "name": "정예 B",
+      "base": "B",
+      "pattern": "ground",
+      "_note": "낙하 장판: 플레이어 위치 1곳 + 주변 scatter 안 무작위 (count − 1)곳. telegraphTime 뒤 폭발, 판정 activeTime",
+      "telegraphTime": 1.2,
+      "radius": 0.8,
+      "count": 2,
+      "scatter": 1.5,
+      "activeTime": 0.1,
+      "cooldown": 4.0,
+      "damage": 25
+    },
+    "C": {
+      "name": "정예 C",
+      "base": "C",
+      "pattern": "stream",
+      "_note": "조준 연사: chargeTime 발광 + 얇은 조준선 → 제자리에서 interval 간격 shots 발, 매 발 플레이어를 다시 조준",
+      "chargeTime": 0.5,
+      "shots": 5,
+      "interval": 0.2,
+      "bulletSpeed": 3.0,
+      "cooldown": 5.0,
+      "damage": 12
+    },
+    "D": {
+      "name": "정예 D",
+      "base": "D",
+      "pattern": "barrage",
+      "_note": "원형 탄막: chargeTime 발광 → directions 방향 탄을 waveInterval 간격 waves 회, 회차마다 rotateDeg 회전",
+      "chargeTime": 0.5,
+      "directions": 12,
+      "waves": 2,
+      "waveInterval": 0.5,
+      "rotateDeg": 15,
+      "bulletSpeed": 2.2,
+      "cooldown": 5.0,
+      "damage": 15
+    }
+  }
+}

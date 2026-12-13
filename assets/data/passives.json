@@ -1,0 +1,49 @@
+{
+  "_note": "명세서 2.2·5.3: 패시브 스킬별 능력치 종류(stat: attack·projectileSpeed·area·cooldown), 레벨당 수치(0.10 = 10%), 최대 레벨, 짝 무기. nameEn·descEn 은 한글 글꼴이 없을 때의 임시 영문. color 는 일시정지 창 슬롯의 색 사각형 (11.3)",
+  "passives": {
+    "Might": {
+      "name": "힘의 문장",
+      "nameEn": "Might",
+      "color": "E05555",
+      "stat": "attack",
+      "perLevel": 0.10,
+      "maxLevel": 5,
+      "pairWeapon": "Slash",
+      "desc": "공격력 +10%",
+      "descEn": "Attack +10%"
+    },
+    "Swiftness": {
+      "name": "질풍의 문장",
+      "nameEn": "Swiftness",
+      "color": "7FE0A0",
+      "stat": "projectileSpeed",
+      "perLevel": 0.10,
+      "maxLevel": 5,
+      "pairWeapon": "Dagger",
+      "desc": "투사체 속도 +10%",
+      "descEn": "Projectile speed +10%"
+    },
+    "Expansion": {
+      "name": "확장의 문장",
+      "nameEn": "Expansion",
+      "color": "C8A0FF",
+      "stat": "area",
+      "perLevel": 0.10,
+      "maxLevel": 5,
+      "pairWeapon": "Aura",
+      "desc": "공격 범위 +10%",
+      "descEn": "Area +10%"
+    },
+    "Haste": {
+      "name": "가속의 문장",
+      "nameEn": "Haste",
+      "color": "5BC0EB",
+      "stat": "cooldown",
+      "perLevel": 0.08,
+      "maxLevel": 5,
+      "pairWeapon": "HomingOrb",
+      "desc": "쿨타임 −8%",
+      "descEn": "Cooldown -8%"
+    }
+  }
+}

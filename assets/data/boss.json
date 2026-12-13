@@ -1,0 +1,109 @@
+{
+  "_note": "명세서 2.2·8장: 보스 능력치, 패턴 4종 수치, 2페이즈 수치. 시간은 초, 길이는 u, 속도는 u/초, 각도는 도(°). 등장 시각·시간 제한은 balance.json bossTiming. 넉백은 받지 않는다 (저항 100%)",
+  "stats": {
+    "_note": "radius: 충돌 반경 (몸통 기준). drawRadius: 도형 반경 (지름 2u). color: 임시 도형 색 (진한 보라)",
+    "hp": 8000,
+    "radius": 0.6,
+    "drawRadius": 1.0,
+    "color": "5A2A8C",
+    "speed": 1.1,
+    "contactDamage": 30,
+    "souls": 50,
+    "bulletRadius": 0.1
+  },
+  "phase1": {
+    "_note": "패턴 사이 chaseTime 초 동안 추적만 하고, 직전과 다른 패턴 하나를 무작위로 실행",
+    "chaseTime": 2.0,
+    "patterns": {
+      "dash": {
+        "_note": "돌진: 예고선(length·width) telegraphTime 동안 정지 → length 를 speed 로 돌진. 돌진 중 접촉 피해 = damage",
+        "pattern": "dash",
+        "telegraphTime": 1.0,
+        "length": 6.0,
+        "width": 1.2,
+        "speed": 15.0,
+        "damage": 40
+      },
+      "barrage": {
+        "_note": "원형 탄막: directions 방향 탄을 waveInterval 간격 waves 회, 회차마다 rotateDeg 회전 (앞 회차 탄 사이 빈틈으로)",
+        "pattern": "barrage",
+        "chargeTime": 0.5,
+        "directions": 16,
+        "waves": 4,
+        "waveInterval": 0.5,
+        "rotateDeg": 11.25,
+        "bulletSpeed": 2.2,
+        "bulletLifetime": 6.0,
+        "damage": 15
+      },
+      "ground": {
+        "_note": "낙하 장판: 플레이어 위치 1곳 + 주변 scatter 안 무작위 (count − 1)곳",
+        "pattern": "ground",
+        "telegraphTime": 1.2,
+        "radius": 1.0,
+        "count": 3,
+        "scatter": 2.0,
+        "activeTime": 0.1,
+        "damage": 35
+      },
+      "stream": {
+        "_note": "조준 연사: chargeTime 발광 + 얇은 조준선 → interval 간격 shots 발, 매 발 다시 조준",
+        "pattern": "stream",
+        "chargeTime": 0.5,
+        "shots": 8,
+        "interval": 0.15,
+        "bulletSpeed": 3.5,
+        "bulletLifetime": 4.0,
+        "damage": 12
+      }
+    }
+  },
+  "phase2": {
+    "_note": "체력 hpRatio 이하에서 한 번 전환. 이동 속도 × speedMultiplier, 전환 순간 flashTime 초 깜빡임. 패턴은 전부 적어 둔다 (1페이즈와 다른 값: 돌진 2회·두 번째 예고 0.6초, 탄막 6회, 장판 4곳, 연사 0.12초 간격 12발)",
+    "hpRatio": 0.5,
+    "speedMultiplier": 1.2,
+    "flashTime": 0.5,
+    "chaseTime": 1.0,
+    "patterns": {
+      "dash": {
+        "pattern": "dash",
+        "telegraphTime": 1.0,
+        "length": 6.0,
+        "width": 1.2,
+        "speed": 15.0,
+        "damage": 40,
+        "repeat": 2,
+        "repeatTelegraphTime": 0.6
+      },
+      "barrage": {
+        "pattern": "barrage",
+        "chargeTime": 0.5,
+        "directions": 16,
+        "waves": 6,
+        "waveInterval": 0.5,
+        "rotateDeg": 11.25,
+        "bulletSpeed": 2.2,
+        "bulletLifetime": 6.0,
+        "damage": 15
+      },
+      "ground": {
+        "pattern": "ground",
+        "telegraphTime": 1.2,
+        "radius": 1.0,
+        "count": 4,
+        "scatter": 2.0,
+        "activeTime": 0.1,
+        "damage": 35
+      },
+      "stream": {
+        "pattern": "stream",
+        "chargeTime": 0.5,
+        "shots": 12,
+        "interval": 0.12,
+        "bulletSpeed": 3.5,
+        "bulletLifetime": 4.0,
+        "damage": 12
+      }
+    }
+  }
+}
