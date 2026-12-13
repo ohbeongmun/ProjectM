@@ -13,6 +13,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.keepScreenOn
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.projectm.Logs
 import com.projectm.config.GameConfig
@@ -44,6 +47,7 @@ fun GameScreen(character: CharacterId, runToken: Int, onExit: () -> Unit) {
     }
 
     GameLoop(vm, runId)
+    PauseOnBackground(vm)
 
     // "나가기" 확인 창. 뒤로 가기가 먼저 닫아야 해서 여기 둔다 (화면 전용 상태)
     var confirmQuit by remember { mutableStateOf(false) }
@@ -83,6 +87,33 @@ fun GameScreen(character: CharacterId, runToken: Int, onExit: () -> Unit) {
             )
             Phase.Result -> ResultPanel(vm.resultVictory, vm.hudSeconds, onMainMenu = onExit)
             Phase.Playing, Phase.LevelUp -> Unit
+        }
+    }
+}
+
+/**
+ * 앱이 백그라운드로 가면(ON_PAUSE) Playing·Countdown 이면 Paused 로 (명세서 3.3).
+ * 돌아와도 일시정지 창이 열린 채로 둔다. 관찰자 등록·해제도 로그로 남긴다.
+ */
+@Composable
+private fun PauseOnBackground(vm: GameViewModel) {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_PAUSE -> {
+                    Logs.state("lifecycle ON_PAUSE phase=${vm.phase}")
+                    vm.pause("lifecycle ON_PAUSE")
+                }
+                Lifecycle.Event.ON_RESUME -> Logs.state("lifecycle ON_RESUME phase=${vm.phase}")
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        Logs.state("lifecycle observer added")
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            Logs.state("lifecycle observer removed")
         }
     }
 }
