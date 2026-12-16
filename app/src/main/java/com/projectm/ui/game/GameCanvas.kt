@@ -111,7 +111,7 @@ private fun DrawScope.drawPickups(world: World, scale: Float, path: Path) {
     val list = world.pickups
     for (i in list.indices) {
         val p = list[i]
-        if (outOfView(world, p.position.x, p.position.y, BIG_GEM_SIZE)) continue
+        if (outOfView(world, p.position.x, p.position.y, GameConfig.CHEST_HALF_SIZE)) continue
         val cx = sx(world, p.position.x, scale)
         val cy = sy(world, p.position.y, scale)
         when (p.kind) {
@@ -124,6 +124,10 @@ private fun DrawScope.drawPickups(world: World, scale: Float, path: Path) {
                 path.lineTo(cx, cy + s * GEM_TALL)
                 path.close()
                 drawPath(path, GEM_COLOR)
+            }
+            Pickup.Kind.Chest -> {
+                val half = GameConfig.CHEST_HALF_SIZE * scale
+                drawRect(CHEST_COLOR, Offset(cx - half, cy - half), Size(half * 2f, half * 2f))
             }
             Pickup.Kind.Heal -> {
                 val arm = HEAL_ARM * scale
@@ -209,6 +213,7 @@ private const val GEM_TALL = 1.3f
 private const val HEAL_ARM = 0.16f
 private const val HEAL_THICK = 0.055f
 private val GEM_COLOR = Color(0xFF6FE3C1)
+private val CHEST_COLOR = Color(0xFFFFD24A)
 private const val BLADE_HALF_LENGTH = 0.22f
 private const val BLADE_WIDTH = 0.08f
 private const val ORB_GLOW_RATIO = 1.5f

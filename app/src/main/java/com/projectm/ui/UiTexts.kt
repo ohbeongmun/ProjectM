@@ -63,6 +63,15 @@ object UiTexts {
         LevelUpChoice.Kind.PassiveUp, LevelUpChoice.Kind.NewPassive -> passiveDesc(choice.passive!!)
     }
 
+    /** 상자 알림 문구 (8.5): "단검 Lv4", "체력 회복" */
+    fun noticeText(choice: LevelUpChoice): String = when (choice.kind) {
+        LevelUpChoice.Kind.WeaponUp, LevelUpChoice.Kind.NewWeapon ->
+            "${weaponName(choice.weapon!!)} Lv${choice.toLevel}"
+        LevelUpChoice.Kind.PassiveUp, LevelUpChoice.Kind.NewPassive ->
+            "${passiveName(choice.passive!!)} Lv${choice.toLevel}"
+        LevelUpChoice.Kind.Heal -> "체력 회복"
+    }
+
     /** 카드 아래 진화 힌트. 무기 카드에만 */
     fun cardHint(choice: LevelUpChoice): String = when (choice.kind) {
         LevelUpChoice.Kind.WeaponUp, LevelUpChoice.Kind.NewWeapon ->

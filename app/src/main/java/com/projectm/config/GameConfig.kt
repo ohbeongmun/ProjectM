@@ -79,6 +79,12 @@ object GameConfig {
     /** 무기·패시브 합쳐 슬롯 수 (8.1) */
     const val SLOT_COUNT = 6
 
+    // ---- 보물상자 (8.5) ----
+    /** 상자 알림을 보여 주는 시간 (ms) */
+    const val CHEST_NOTICE_MS = 2000L
+    /** 상자 그림 반 변 길이 (정사각형). 닿는 거리에도 더한다 */
+    const val CHEST_HALF_SIZE = 0.25f
+
     // ---- 드롭 (10.2) ----
     /** 일반 적 회복 아이템 확률 (0.5%) */
     const val NORMAL_HEAL_CHANCE = 0.005f

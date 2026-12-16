@@ -33,6 +33,7 @@ import com.projectm.ui.game.CountdownOverlay
 import com.projectm.ui.game.GameCanvas
 import com.projectm.ui.game.Hud
 import com.projectm.ui.game.LevelUpPanel
+import com.projectm.ui.game.NoticeBanner
 import com.projectm.ui.game.PausePanel
 import com.projectm.ui.game.ResultPanel
 import com.projectm.ui.game.TouchLayer
@@ -88,6 +89,7 @@ fun GameScreen(character: CharacterId, runToken: Int, onExit: () -> Unit) {
             onPause = { vm.pause("pause button") },
         )
         DodgeButton(vm)
+        NoticeBanner(vm)
         when (vm.phase) {
             Phase.Countdown -> CountdownOverlay(vm)
             Phase.Paused -> PausePanel(

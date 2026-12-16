@@ -45,6 +45,12 @@ class GameViewModel : ViewModel() {
     var levelUpCards by mutableStateOf<List<LevelUpChoice>>(emptyList())
         private set
 
+    /** 화면 위 알림 (상자 보상). null 이면 숨김. [noticeSeq] 는 알림이 새로 올 때마다 바뀌는 번호 (코루틴 ③ 의 키) */
+    var notice by mutableStateOf<LevelUpChoice?>(null)
+        private set
+    var noticeSeq by mutableIntStateOf(0)
+        private set
+
     /** 처치 수 (Result 단계에서 표시) */
     var resultKills by mutableIntStateOf(0)
         private set
@@ -61,10 +67,24 @@ class GameViewModel : ViewModel() {
     // ---- 코루틴 번호 (로그용). 재구성과 관계없이 이어지도록 여기 둔다 ----
     private var loopSeq = 0
     private var countdownSeq = 0
+    private var noticeLogSeq = 0
 
     fun nextLoopId(): Int = ++loopSeq
 
     fun nextCountdownId(): Int = ++countdownSeq
+
+    fun nextNoticeId(): Int = ++noticeLogSeq
+
+    /** 알림을 보여 준다. 이미 알림이 있으면 바로 새 것으로 바뀌고 이전 코루틴 ③ 은 취소된다 */
+    private fun showNotice(reward: LevelUpChoice) {
+        notice = reward
+        noticeSeq++
+    }
+
+    /** 코루틴 ③ 이 2초 뒤 부른다. 그 사이 새 알림이 왔으면([seq] 가 다르면) 지우지 않는다 */
+    fun clearNotice(seq: Int) {
+        if (seq == noticeSeq) notice = null
+    }
 
     /**
      * 캐릭터를 고를 때마다 바뀌는 [runToken] 으로 새 판을 시작한다.
@@ -74,6 +94,8 @@ class GameViewModel : ViewModel() {
         if (runToken == startedToken) return runId
         startedToken = runToken
         world = World(character)
+        world.chestListener = World.ChestListener { reward -> showNotice(reward) }
+        notice = null
         runId++
         frameTick = 0L
         hudSeconds = 0

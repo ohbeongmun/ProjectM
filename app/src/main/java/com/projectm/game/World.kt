@@ -6,6 +6,7 @@ import com.projectm.game.entities.Pickup
 import com.projectm.game.entities.Player
 import com.projectm.game.entities.Projectile
 import com.projectm.game.progression.Experience
+import com.projectm.game.progression.Chest
 import com.projectm.game.progression.Inventory
 import com.projectm.game.progression.LevelUp
 import com.projectm.game.progression.LevelUpChoice
@@ -33,6 +34,13 @@ class World(val character: CharacterId) {
     fun interface HitListener {
         fun onPlayerHit()
     }
+
+    /** 보물상자를 열어 보상을 적용할 때마다 부른다 (화면 위 알림, 8.5). GameViewModel 이 설정한다 */
+    fun interface ChestListener {
+        fun onChestReward(reward: LevelUpChoice)
+    }
+
+    var chestListener: ChestListener? = null
 
     val input = Input()
     val camera = Camera()
@@ -294,12 +302,25 @@ class World(val character: CharacterId) {
     }
 
     private val levelUp = LevelUp(random)
+    private val chest = Chest(random)
 
     /** 레벨업 카드 후보 (레벨업 패널을 열 때, 카드 묶음마다 한 번) */
     fun rollLevelUp(): List<LevelUpChoice> = levelUp.roll(inventory)
 
     /** 고른 카드를 적용하고 대기 중인 레벨업을 하나 줄인다 (9.2) */
     fun applyLevelUp(choice: LevelUpChoice) {
+        applyChoice(choice)
+        if (pendingLevelUps > 0) pendingLevelUps--
+    }
+
+    /** 보물상자: 게임을 멈추지 않고 보상을 바로 적용하고 알림을 띄운다 (8.5) */
+    private fun openChest() {
+        val reward = chest.roll(inventory)
+        applyChoice(reward)
+        chestListener?.onChestReward(reward)
+    }
+
+    private fun applyChoice(choice: LevelUpChoice) {
         when (choice.kind) {
             LevelUpChoice.Kind.WeaponUp -> choice.weapon?.let { inventory.levelUpWeapon(it) }
             LevelUpChoice.Kind.NewWeapon -> choice.weapon?.let { inventory.addWeapon(it) }
@@ -308,7 +329,6 @@ class World(val character: CharacterId) {
             LevelUpChoice.Kind.Heal -> player.heal(stats.maxHp * GameConfig.LEVEL_UP_FALLBACK_HEAL_RATIO)
         }
         stats.recalculate(inventory)
-        if (pendingLevelUps > 0) pendingLevelUps--
     }
 
     private fun dropPickup(kind: Pickup.Kind, x: Float, y: Float, value: Int) {
@@ -353,8 +373,15 @@ class World(val character: CharacterId) {
         var i = pickups.size - 1
         while (i >= 0) {
             val p = pickups[i]
-            if (!p.attracted && p.position.dst2(p0) <= range2) p.attract()
-            if (p.attracted && p.pullToward(p0, GameConfig.PICKUP_PULL_SPEED, dt, player.radius)) {
+            val collected = if (p.canBeAttracted) {
+                if (!p.attracted && p.position.dst2(p0) <= range2) p.attract()
+                p.attracted && p.pullToward(p0, GameConfig.PICKUP_PULL_SPEED, dt, player.radius)
+            } else {
+                // 보물상자: 직접 닿아야 획득
+                val reach = player.radius + p.touchRadius
+                p.position.dst2(p0) <= reach * reach
+            }
+            if (collected) {
                 collect(p)
                 pickups.removeAt(i)
                 p.reset()
@@ -371,6 +398,7 @@ class World(val character: CharacterId) {
                 pendingLevelUps += experience.add(p.value)
             }
             Pickup.Kind.Heal -> player.heal(stats.maxHp * GameConfig.HEAL_ITEM_RATIO)
+            Pickup.Kind.Chest -> openChest()
         }
     }
 
@@ -389,6 +417,7 @@ class World(val character: CharacterId) {
                 if (e.isElite) {
                     // 정예: 회복 아이템 확정 (10.3)
                     dropPickup(Pickup.Kind.Heal, x + DROP_SPREAD, y, 0)
+                    dropPickup(Pickup.Kind.Chest, x, y + DROP_SPREAD, 0)
                 } else if (random.nextFloat() < GameConfig.NORMAL_HEAL_CHANCE) {
                     dropPickup(Pickup.Kind.Heal, x - DROP_SPREAD, y, 0)
                 }
