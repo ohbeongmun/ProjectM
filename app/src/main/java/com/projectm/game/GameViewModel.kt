@@ -39,6 +39,10 @@ class GameViewModel : ViewModel() {
     var resultVictory by mutableStateOf(false)
         private set
 
+    /** 처치 수 (Result 단계에서 표시) */
+    var resultKills by mutableIntStateOf(0)
+        private set
+
     // ---- HUD (값이 바뀔 때만 갱신) ----
     var hudSeconds by mutableIntStateOf(0)
         private set
@@ -63,6 +67,7 @@ class GameViewModel : ViewModel() {
         frameTick = 0L
         hudSeconds = 0
         resultVictory = false
+        resultKills = 0
         Logs.state("run start run=$runId character=$character")
         // 판 시작 직후는 카운트다운 (명세서 3.1)
         phase = Phase.Countdown
@@ -91,16 +96,28 @@ class GameViewModel : ViewModel() {
     /** 일시정지 창의 "나가기" → 패배 (명세서 3.2) */
     fun quitRun() {
         if (phase != Phase.Paused) return
-        resultVictory = false
-        setPhase(Phase.Result, "quit")
+        world.rules.forceDefeat()
+        showResult("quit")
     }
 
-    /** 게임 루프가 한 프레임마다 부른다: 세계 업데이트 → frameTick 증가 → HUD 갱신 */
+    private fun showResult(reason: String) {
+        resultVictory = world.rules.outcome == Rules.Outcome.Victory
+        resultKills = world.kills
+        setPhase(Phase.Result, reason)
+    }
+
+    /**
+     * 게임 루프가 한 프레임마다 부른다: 세계 업데이트 → frameTick 증가 → HUD 갱신 → 단계 전환.
+     * 단계 전환은 Playing 일 때만 한다. 루프가 취소되기 직전 한 프레임이 더 돌아도 전환이 겹치지 않게.
+     */
     fun step(dt: Float) {
         world.update(dt)
         frameTick++
         val seconds = world.time.toInt()
         if (seconds != hudSeconds) hudSeconds = seconds
+        if (phase == Phase.Playing && world.rules.isDecided) {
+            showResult(if (world.player.isDead) "player dead" else "rules")
+        }
     }
 
     override fun onCleared() {

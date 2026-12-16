@@ -19,10 +19,10 @@ import androidx.compose.ui.unit.sp
 import com.projectm.ui.components.GameButton
 
 /**
- * 결과 패널 (명세서 14.2). C1: 승리·패배와 걸린 시간, "메인 메뉴로". 처치 수는 C2.
+ * 결과 패널 (명세서 14.2). 승리·패배, 걸린 시간, 처치 수, "메인 메뉴로". 획득 소울은 C3.
  */
 @Composable
-fun ResultPanel(victory: Boolean, seconds: Int, onMainMenu: () -> Unit) {
+fun ResultPanel(victory: Boolean, seconds: Int, kills: Int, onMainMenu: () -> Unit) {
     Box(
         Modifier
             .fillMaxSize()
@@ -40,6 +40,7 @@ fun ResultPanel(victory: Boolean, seconds: Int, onMainMenu: () -> Unit) {
                 fontSize = 48.sp,
             )
             Text("시간  ${formatTime(seconds)}", color = Color.White, fontSize = 22.sp)
+            Text("처치  $kills", color = Color.White, fontSize = 22.sp)
             GameButton("메인 메뉴로", Modifier.width(240.dp), onMainMenu)
         }
     }

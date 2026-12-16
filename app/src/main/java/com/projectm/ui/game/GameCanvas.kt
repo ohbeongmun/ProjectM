@@ -2,10 +2,12 @@ package com.projectm.ui.game
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import com.projectm.config.GameConfig
 import com.projectm.game.GameViewModel
@@ -24,16 +26,18 @@ private val OUTLINE = Color(0xFF1A1A1A)
  */
 @Composable
 fun GameCanvas(vm: GameViewModel, modifier: Modifier = Modifier) {
+    // 방향 화살표용 Path. 매 프레임 새로 만들지 않고 reset 해서 다시 쓴다
+    val arrow = remember { Path() }
     Canvas(modifier) {
         // 이 읽기가 다시 그리기의 신호다 (값 자체는 쓰지 않음)
         vm.frameTick
         val world = vm.world
         world.camera.aspect = size.width / size.height
-        world.camera.follow(world.playerPos, world.mapWidth, world.mapHeight)
+        world.camera.follow(world.player.position, world.mapWidth, world.mapHeight)
         val scale = size.height / world.camera.viewHeight
         drawFloor(world, scale)
         drawEnemies(world, scale)
-        drawPlayer(world, scale)
+        drawPlayer(world, scale, arrow)
     }
 }
 
@@ -93,13 +97,57 @@ private fun DrawScope.drawEnemies(world: World, scale: Float) {
     }
 }
 
-/** 플레이어 (15장): 캐릭터 색 원 + 어두운 테두리 */
-private fun DrawScope.drawPlayer(world: World, scale: Float) {
-    val center = Offset(sx(world, world.playerPos.x, scale), sy(world, world.playerPos.y, scale))
-    val r = world.playerRadius * scale
-    drawCircle(OUTLINE, radius = r * OUTLINE_RATIO, center = center)
-    drawCircle(Color(world.character.color), radius = r, center = center)
+/**
+ * 플레이어 (15장): 캐릭터 색 원 + 어두운 테두리 + 이동 방향 화살표 + 머리 위 체력 바.
+ * 피격 무적 중에는 깜빡이고, 회피 무적 중에는 반투명하게 그린다.
+ */
+private fun DrawScope.drawPlayer(world: World, scale: Float, arrow: Path) {
+    val player = world.player
+    val px = sx(world, player.position.x, scale)
+    val py = sy(world, player.position.y, scale)
+    val center = Offset(px, py)
+    val r = player.radius * scale
+
+    // 피격 깜빡임: BLINK_PERIOD 의 앞 절반만 보인다
+    val blinkHidden = player.hitBlinkTimeLeft > 0f && (player.hitBlinkTimeLeft % BLINK_PERIOD) < BLINK_PERIOD / 2f
+    if (!blinkHidden) {
+        val alpha = if (player.isDodgeInvincible) DODGE_ALPHA else 1f
+        drawCircle(OUTLINE, radius = r * OUTLINE_RATIO, center = center, alpha = alpha)
+        drawCircle(Color(world.character.color), radius = r, center = center, alpha = alpha)
+
+        // 이동 방향 화살표: 원 바깥의 작은 삼각형 (화면은 y 가 아래로 +)
+        val dx = player.lastMoveDir.x
+        val dy = -player.lastMoveDir.y
+        val tip = r * ARROW_TIP
+        val base = r * ARROW_BASE
+        val half = r * ARROW_HALF_WIDTH
+        arrow.reset()
+        arrow.moveTo(px + dx * tip, py + dy * tip)
+        arrow.lineTo(px + dx * base - dy * half, py + dy * base + dx * half)
+        arrow.lineTo(px + dx * base + dy * half, py + dy * base - dx * half)
+        arrow.close()
+        drawPath(arrow, Color.White, alpha = alpha)
+    }
+
+    // 체력 바: 머리 위 0.15u, 0.8 × 0.08u (15장)
+    val barW = HP_BAR_WIDTH * scale
+    val barH = HP_BAR_HEIGHT * scale
+    val left = px - barW / 2f
+    val top = py - r - HP_BAR_GAP * scale - barH
+    drawRect(HP_BACK, topLeft = Offset(left, top), size = Size(barW, barH))
+    val ratio = (player.hp / player.maxHp).coerceIn(0f, 1f)
+    if (ratio > 0f) drawRect(HP_FILL, topLeft = Offset(left, top), size = Size(barW * ratio, barH))
 }
 
 /** 테두리 굵기: 반지름의 15% */
 private const val OUTLINE_RATIO = 1.15f
+private const val BLINK_PERIOD = 0.1f
+private const val DODGE_ALPHA = 0.5f
+private const val ARROW_TIP = 1.6f
+private const val ARROW_BASE = 1.2f
+private const val ARROW_HALF_WIDTH = 0.3f
+private const val HP_BAR_WIDTH = 0.8f
+private const val HP_BAR_HEIGHT = 0.08f
+private const val HP_BAR_GAP = 0.15f
+private val HP_BACK = Color(0xFF3A1010)
+private val HP_FILL = Color(0xFFE04848)

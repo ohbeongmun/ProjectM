@@ -2,6 +2,8 @@ package com.projectm.game
 
 import com.projectm.config.GameConfig
 import com.projectm.game.entities.Enemy
+import com.projectm.game.entities.Player
+import com.projectm.game.progression.PlayerStats
 import kotlin.math.min
 import kotlin.math.sqrt
 import kotlin.random.Random
@@ -16,6 +18,13 @@ class World(val character: CharacterId) {
     class Input {
         /** 이동 방향 단위 벡터. 멈춤이면 0 */
         val move = Vec2()
+        /** 회피 버튼이 눌렸음. 게임 루프가 다음 프레임에 처리하고 지운다 */
+        @Volatile var dodgeRequested = false
+    }
+
+    /** 맞았을 때 부르는 콜백 (진동, 7.4). GameScreen 이 설정한다 */
+    fun interface HitListener {
+        fun onPlayerHit()
     }
 
     val input = Input()
@@ -28,11 +37,18 @@ class World(val character: CharacterId) {
     private val halfMapW = mapWidth / 2f
     private val halfMapH = mapHeight / 2f
 
-    /** 플레이어 위치 (원점 = 맵 가운데) */
-    val playerPos = Vec2()
-    val playerRadius = GameConfig.PLAYER_RADIUS
-    /** 마지막 이동 방향 (회피·조준형 무기용, 7.2) */
-    val lastMoveDir = Vec2(1f, 0f)
+    val stats = PlayerStats().also { it.recalculate() }
+    /** 플레이어 (원점 = 맵 가운데) */
+    val player = Player(character, stats)
+
+    var hitListener: HitListener? = null
+
+    /** 처치 수 (결과 패널, 14.2). 무기 커밋에서 올린다 */
+    var kills = 0
+        private set
+
+    /** 승패 판정 (3.2) */
+    val rules = Rules()
 
     /** 게임 시간 (초). Playing 일 때만 흐른다 */
     var time = 0f
@@ -52,29 +68,48 @@ class World(val character: CharacterId) {
 
     fun update(dt: Float) {
         time += dt
-        movePlayer(dt)
-        camera.follow(playerPos, mapWidth, mapHeight)
+        if (input.dodgeRequested) {
+            input.dodgeRequested = false
+            player.tryDodge(input.move)
+        }
+        player.update(dt, input.move, halfMapW, halfMapH)
+        camera.follow(player.position, mapWidth, mapHeight)
 
         // 생성 → 적 이동 → 격자 다시 채우기 → 적끼리 밀어내기
         spawner.update(dt, time, camera, halfMapW, halfMapH, normalAlive, spawnFn)
-        for (i in enemies.indices) enemies[i].update(dt, playerPos, halfMapW, halfMapH)
+        for (i in enemies.indices) enemies[i].update(dt, player.position, halfMapW, halfMapH)
         rebuildGrid()
         separateEnemies(dt)
+        applyContactDamage()
 
         sortEnemiesForDraw()
+
+        // 프레임 끝에서 한 번만 승패 판정 (3.2). 승리(보스 처치)는 C3
+        rules.evaluate(victory = false, defeat = player.isDead)
     }
 
-    /** 방향만 쓰고 항상 최고 속도 (7.2). 맵 경계를 넘지 못한다 */
-    private fun movePlayer(dt: Float) {
-        val dir = input.move
-        if (dir.isZero) return
-        lastMoveDir.set(dir)
-        val step = GameConfig.PLAYER_MOVE_SPEED * dt
-        val halfW = halfMapW - playerRadius
-        val halfH = halfMapH - playerRadius
-        playerPos.x = (playerPos.x + dir.x * step).coerceIn(-halfW, halfW)
-        playerPos.y = (playerPos.y + dir.y * step).coerceIn(-halfH, halfH)
+    /**
+     * 적과 닿으면 접촉 피해 (7.4). 격자로 플레이어 주변 적만 본다.
+     * 무적이면 Player.takeDamage 가 무시하므로 한 프레임에 한 번만 맞는다.
+     */
+    private fun applyContactDamage() {
+        if (player.isInvincible || player.isDead) return
+        val p = player.position
+        grid.query(p.x, p.y, player.radius + maxEnemyRadius(), nearby)
+        for (i in nearby.indices) {
+            val e = nearby[i]
+            if (!e.alive) continue
+            val dx = e.position.x - p.x
+            val dy = e.position.y - p.y
+            val r = e.radius + player.radius
+            if (dx * dx + dy * dy > r * r) continue
+            if (player.takeDamage(e.currentContactDamage)) {
+                hitListener?.onPlayerHit()
+                return
+            }
+        }
     }
+
 
     private fun spawnEnemy(spec: GameConfig.EnemySpec, x: Float, y: Float) {
         val enemy = enemyPool.obtain()

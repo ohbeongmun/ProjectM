@@ -23,7 +23,7 @@ import kotlin.math.sqrt
  * - 결과는 World.input 에 쓰기만 하고, 실제 이동은 게임 루프가 한다
  * - Playing 이 아닐 때 들어온 입력은 버리고 조이스틱도 숨긴다
  * 조이스틱 표시 위치는 화면 전용 상태라 ViewModel 이 아니라 여기(remember)에 둔다 (4.2).
- * 회피 버튼은 C2.
+ * 회피 버튼은 오른쪽 아래 [DodgeButton] 이 따로 받는다.
  */
 @Composable
 fun TouchLayer(vm: GameViewModel, modifier: Modifier = Modifier) {

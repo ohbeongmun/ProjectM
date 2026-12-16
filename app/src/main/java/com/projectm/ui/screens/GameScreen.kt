@@ -1,5 +1,9 @@
 package com.projectm.ui.screens
 
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.keepScreenOn
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -22,6 +27,8 @@ import com.projectm.config.GameConfig
 import com.projectm.game.CharacterId
 import com.projectm.game.GameViewModel
 import com.projectm.game.Phase
+import com.projectm.game.World
+import com.projectm.ui.game.DodgeButton
 import com.projectm.ui.game.CountdownOverlay
 import com.projectm.ui.game.GameCanvas
 import com.projectm.ui.game.Hud
@@ -48,6 +55,7 @@ fun GameScreen(character: CharacterId, runToken: Int, onExit: () -> Unit) {
 
     GameLoop(vm, runId)
     PauseOnBackground(vm)
+    VibrateOnHit(vm, runId)
 
     // "나가기" 확인 창. 뒤로 가기가 먼저 닫아야 해서 여기 둔다 (화면 전용 상태)
     var confirmQuit by remember { mutableStateOf(false) }
@@ -73,6 +81,7 @@ fun GameScreen(character: CharacterId, runToken: Int, onExit: () -> Unit) {
         GameCanvas(vm, Modifier.fillMaxSize())
         TouchLayer(vm, Modifier.fillMaxSize())
         Hud(seconds = vm.hudSeconds, onPause = { vm.pause("pause button") })
+        DodgeButton(vm)
         when (vm.phase) {
             Phase.Countdown -> CountdownOverlay(vm)
             Phase.Paused -> PausePanel(
@@ -85,7 +94,7 @@ fun GameScreen(character: CharacterId, runToken: Int, onExit: () -> Unit) {
                 },
                 onQuitCancelled = { confirmQuit = false },
             )
-            Phase.Result -> ResultPanel(vm.resultVictory, vm.hudSeconds, onMainMenu = onExit)
+            Phase.Result -> ResultPanel(vm.resultVictory, vm.hudSeconds, vm.resultKills, onMainMenu = onExit)
             Phase.Playing, Phase.LevelUp -> Unit
         }
     }
@@ -115,6 +124,32 @@ private fun PauseOnBackground(vm: GameViewModel) {
             lifecycleOwner.lifecycle.removeObserver(observer)
             Logs.state("lifecycle observer removed")
         }
+    }
+}
+
+/**
+ * 플레이어가 맞으면 짧게 진동한다 (7.4). 판이 바뀌면 새 World 에 다시 건다.
+ * 게임 로직(World)이 안드로이드 API 를 모르도록 콜백만 넘긴다.
+ */
+@Composable
+private fun VibrateOnHit(vm: GameViewModel, runId: Int) {
+    val context = LocalContext.current
+    DisposableEffect(runId) {
+        val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            context.getSystemService(VibratorManager::class.java)?.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            context.getSystemService(Vibrator::class.java)
+        }
+        val world = vm.world
+        world.hitListener = World.HitListener {
+            if (vibrator?.hasVibrator() == true) {
+                vibrator.vibrate(
+                    VibrationEffect.createOneShot(GameConfig.HIT_VIBRATE_MS, VibrationEffect.DEFAULT_AMPLITUDE),
+                )
+            }
+        }
+        onDispose { world.hitListener = null }
     }
 }
 
