@@ -86,6 +86,9 @@ fun GameScreen(character: CharacterId, runToken: Int, onExit: () -> Unit) {
             seconds = vm.hudSeconds,
             level = vm.hudLevel,
             expProgress = { vm.hudExpProgress },
+            bossActive = vm.hudBossActive,
+            bossSeconds = vm.hudBossSeconds,
+            bossRatio = { vm.hudBossRatio },
             onPause = { vm.pause("pause button") },
         )
         DodgeButton(vm)

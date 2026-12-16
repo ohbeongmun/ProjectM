@@ -8,10 +8,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import com.projectm.config.GameConfig
 import com.projectm.game.GameViewModel
 import com.projectm.game.World
+import com.projectm.game.entities.Boss
 import com.projectm.game.entities.Pickup
 import com.projectm.game.entities.Projectile
 import com.projectm.game.weapons.Aura
@@ -44,9 +46,11 @@ fun GameCanvas(vm: GameViewModel, modifier: Modifier = Modifier) {
         drawFloor(world, scale)
         drawPickups(world, scale, arrow)
         drawWeaponsUnder(world, scale)
+        drawBossTelegraph(world, scale)
         drawEnemies(world, scale)
         drawPlayer(world, scale, arrow)
         drawProjectiles(world, scale)
+        drawEnemyBullets(world, scale)
         drawWeaponsOver(world, scale)
     }
 }
@@ -98,6 +102,10 @@ private fun DrawScope.drawEnemies(world: World, scale: Float) {
     val enemies = world.enemies
     for (i in enemies.indices) {
         val e = enemies[i]
+        if (e is Boss) {
+            drawBoss(world, e, scale)
+            continue
+        }
         val drawRadius = if (e.isElite) GameConfig.ELITE_DRAW_RADIUS else e.radius
         if (outOfView(world, e.position.x, e.position.y, drawRadius)) continue
         val center = Offset(sx(world, e.position.x, scale), sy(world, e.position.y, scale))
@@ -142,6 +150,54 @@ private fun DrawScope.drawPickups(world: World, scale: Float, path: Path) {
                 drawRect(Color.White, Offset(cx - thick, cy - arm), Size(thick * 2f, arm * 2f))
             }
         }
+    }
+}
+
+/** 보스 (8.2): 지름 2u 진한 보라 원 + 굵은 흰 테두리. 발광 중 몸이 흰색으로 섞이고, 2페이즈 전환 때 깜빡인다 */
+private fun DrawScope.drawBoss(world: World, boss: Boss, scale: Float) {
+    if (boss.blinkHidden) return
+    val r = GameConfig.BOSS_DRAW_RADIUS
+    if (outOfView(world, boss.position.x, boss.position.y, r)) return
+    val center = Offset(sx(world, boss.position.x, scale), sy(world, boss.position.y, scale))
+    drawCircle(Color.White, radius = r * scale, center = center)
+    val body = if (boss.flashTimeLeft > 0f) Color.White else lerp(Color(boss.color), Color.White, boss.glow)
+    drawCircle(body, radius = (r - GameConfig.BOSS_BORDER_WIDTH) * scale, center = center)
+}
+
+/** 보스 예고: 돌진선(반투명 붉은 띠)과 조준 연사의 얇은 조준선. 적 아래에 그린다 */
+private fun DrawScope.drawBossTelegraph(world: World, scale: Float) {
+    val boss = world.boss ?: return
+    if (!boss.alive) return
+    val bx = sx(world, boss.position.x, scale)
+    val by = sy(world, boss.position.y, scale)
+    if (boss.showDashLine) {
+        val len = boss.dashLength * scale
+        drawLine(
+            DASH_LINE_COLOR,
+            Offset(bx, by),
+            Offset(bx + boss.dashDirX * len, by - boss.dashDirY * len),
+            strokeWidth = boss.dashWidth * scale,
+        )
+    } else if (boss.showAimLine) {
+        val len = AIM_LINE_LENGTH * scale
+        drawLine(
+            AIM_LINE_COLOR,
+            Offset(bx, by),
+            Offset(bx + boss.dashDirX * len, by - boss.dashDirY * len),
+            strokeWidth = AIM_LINE_WIDTH,
+        )
+    }
+}
+
+/** 보스 탄 (13장): 지름 0.2u 분홍 원 + 흰 테두리 */
+private fun DrawScope.drawEnemyBullets(world: World, scale: Float) {
+    val list = world.enemyBullets
+    for (i in list.indices) {
+        val b = list[i]
+        if (outOfView(world, b.position.x, b.position.y, b.radius)) continue
+        val center = Offset(sx(world, b.position.x, scale), sy(world, b.position.y, scale))
+        drawCircle(Color.White, radius = b.radius * scale, center = center)
+        drawCircle(BULLET_COLOR, radius = (b.radius - BULLET_BORDER) * scale, center = center)
     }
 }
 
@@ -264,6 +320,12 @@ private const val GEM_TALL = 1.3f
 private const val HEAL_ARM = 0.16f
 private const val HEAL_THICK = 0.055f
 private val GEM_COLOR = Color(0xFF6FE3C1)
+private val DASH_LINE_COLOR = Color(0x66FF3030)
+private val AIM_LINE_COLOR = Color(0x99FFFFFF)
+private const val AIM_LINE_LENGTH = 20f
+private const val AIM_LINE_WIDTH = 2f
+private val BULLET_COLOR = Color(0xFFFF5FA8)
+private const val BULLET_BORDER = 0.03f
 private val AURA_COLOR = Color(0x29FFE64D)
 private val SLASH_COLOR = Color(0x8CF2F2FF)
 private val CHEST_COLOR = Color(0xFFFFD24A)

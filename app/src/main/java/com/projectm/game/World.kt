@@ -1,7 +1,9 @@
 package com.projectm.game
 
 import com.projectm.config.GameConfig
+import com.projectm.game.entities.Boss
 import com.projectm.game.entities.Enemy
+import com.projectm.game.entities.EnemyBullet
 import com.projectm.game.entities.Pickup
 import com.projectm.game.entities.Player
 import com.projectm.game.entities.Projectile
@@ -70,6 +72,23 @@ class World(val character: CharacterId) {
     var pendingLevelUps = 0
         private set
 
+    // ---- 최종 보스 (8장) ----
+    /** 등장한 보스. 죽은 뒤에도 참조는 남는다 (HUD 가 alive 로 구분) */
+    var boss: Boss? = null
+        private set
+    private var bossAppearTime = 0f
+    private var bossDefeated = false
+    val enemyBullets = ArrayList<EnemyBullet>(INITIAL_BULLETS)
+    private val bulletPool = SimplePool(INITIAL_BULLETS) { EnemyBullet() }
+
+    /** 보스 등장 후 남은 제한 시간 (초). 보스가 없거나 죽었으면 0 */
+    val bossTimeLeft: Float
+        get() {
+            val b = boss ?: return 0f
+            if (!b.alive) return 0f
+            return (GameConfig.BOSS_TIME_LIMIT - (time - bossAppearTime)).coerceAtLeast(0f)
+        }
+
     /** 맵 위 드롭. 순서를 유지한다 (오래된 젬부터 합치기 위해) */
     val pickups = ArrayList<Pickup>(INITIAL_PICKUPS)
     private val pickupPool = SimplePool(INITIAL_PICKUPS) { Pickup() }
@@ -117,10 +136,13 @@ class World(val character: CharacterId) {
         // 생성 → 적 이동 → 격자 다시 채우기 → 적끼리 밀어내기
         spawner.update(dt, time, camera, halfMapW, halfMapH, normalAlive, spawnFn)
         spawnDueElites()
+        spawnBossIfDue()
+        boss?.updateBoss(dt, this, halfMapW, halfMapH)
         for (i in enemies.indices) enemies[i].update(dt, player.position, halfMapW, halfMapH)
         rebuildGrid()
         separateEnemies(dt)
         applyContactDamage()
+        updateEnemyBullets(dt)
 
         // 무기 발사 → 투사체 이동·명중 → 죽은 적 제거
         val weapons = inventory.weapons
@@ -131,8 +153,9 @@ class World(val character: CharacterId) {
 
         sortEnemiesForDraw()
 
-        // 프레임 끝에서 한 번만 승패 판정 (3.2). 승리(보스 처치)는 C3
-        rules.evaluate(victory = false, defeat = player.isDead)
+        // 프레임 끝에서 한 번만 승패 판정 (3.2). 승리 = 보스 처치, 패배 = 체력 0 또는 보스 제한 시간 초과
+        val bossTimeUp = boss?.alive == true && time - bossAppearTime >= GameConfig.BOSS_TIME_LIMIT
+        rules.evaluate(victory = bossDefeated, defeat = player.isDead || bossTimeUp)
     }
 
     /**
@@ -163,6 +186,49 @@ class World(val character: CharacterId) {
         enemy.init(spec, x, y, nextSerial++, GameConfig.KNOCKBACK_RESIST_NORMAL)
         enemies.add(enemy)
         normalAlive++
+    }
+
+    /** 보스 등장 시각이 되면 화면 밖에서 한 번 내보낸다 (8.1) */
+    private fun spawnBossIfDue() {
+        if (boss != null || time < GameConfig.BOSS_APPEAR_TIME) return
+        if (!spawner.pickSpawnPoint(camera, halfMapW, halfMapH, GameConfig.BOSS.radius, spawnPoint)) return
+        val b = Boss(random)
+        b.initBoss(spawnPoint.x, spawnPoint.y, nextSerial++)
+        enemies.add(b)
+        boss = b
+        bossAppearTime = time
+    }
+
+    fun fireEnemyBullet(
+        x: Float, y: Float, dirX: Float, dirY: Float,
+        speed: Float, lifetime: Float, damage: Float, radius: Float,
+    ) {
+        val b = bulletPool.obtain()
+        b.init(x, y, dirX, dirY, speed, lifetime, damage, radius)
+        enemyBullets.add(b)
+    }
+
+    /** 보스 탄 이동 → 플레이어와 충돌 → 끝난 탄은 풀에 반환. 무적(회피) 중에는 통과한다 (8장) */
+    private fun updateEnemyBullets(dt: Float) {
+        var i = enemyBullets.size - 1
+        while (i >= 0) {
+            val b = enemyBullets[i]
+            b.update(dt)
+            if (kotlin.math.abs(b.position.x) > halfMapW || kotlin.math.abs(b.position.y) > halfMapH) b.expire()
+            if (!b.isDone) {
+                val r = b.radius + player.radius
+                if (b.position.dst2(player.position) <= r * r && player.takeDamage(b.damage)) {
+                    hitListener?.onPlayerHit()
+                    b.expire()
+                }
+            }
+            if (b.isDone) {
+                enemyBullets.removeAt(i)
+                b.reset()
+                bulletPool.free(b)
+            }
+            i--
+        }
     }
 
     /** 정해진 시각이 된 정예를 화면 밖에서 내보낸다 (10.3). 일반 적 수에는 세지 않는다 */
@@ -413,6 +479,13 @@ class World(val character: CharacterId) {
             if (!e.alive) {
                 val x = e.position.x
                 val y = e.position.y
+                if (e is Boss) {
+                    // 보스 처치 = 승리. 드롭 없음, 풀에도 돌려주지 않는다 (8.1)
+                    bossDefeated = true
+                    enemies.removeAt(i)
+                    i--
+                    continue
+                }
                 if (e.exp > 0) dropPickup(Pickup.Kind.Exp, x, y, e.exp)
                 if (e.isElite) {
                     // 정예: 회복 아이템 확정 (10.3)
@@ -460,6 +533,7 @@ class World(val character: CharacterId) {
         const val INITIAL_ENEMIES = 128
         const val INITIAL_PROJECTILES = 64
         const val INITIAL_PICKUPS = 160
+        const val INITIAL_BULLETS = 128
         /** 한 번에 두 가지가 떨어질 때 겹치지 않게 띄우는 거리 (u) */
         const val DROP_SPREAD = 0.2f
         /** 투사체가 맵 밖으로 이만큼 나가면 사라진다 (u) */
@@ -467,7 +541,7 @@ class World(val character: CharacterId) {
         /** 일반 적 A~D·정예 중 가장 큰 충돌 반경 */
         val MAX_NORMAL_RADIUS = maxOf(
             GameConfig.ENEMY_A.radius, GameConfig.ENEMY_B.radius, GameConfig.ENEMY_C.radius, GameConfig.ENEMY_D.radius,
-            GameConfig.ELITE_RADIUS,
+            GameConfig.ELITE_RADIUS, GameConfig.BOSS.radius,
         )
     }
 }

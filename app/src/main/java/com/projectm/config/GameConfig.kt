@@ -148,6 +148,57 @@ object GameConfig {
         EliteSpawn(420f, ELITE_D),
     )
 
+    // ---- 최종 보스 (8장). 일정이 밀려 낙하 장판 패턴은 뿔다 (17장): 돌진·원형 탄막·조준 연사 3종 ----
+    /** 본체: 충돌 반경 0.6, 그리는 반경은 [BOSS_DRAW_RADIUS] */
+    val BOSS = EnemySpec("Boss", hp = 8000f, speed = 1.1f, contactDamage = 30f, exp = 0, radius = 0.6f, color = 0xFF5A2A8C)
+    const val BOSS_DRAW_RADIUS = 1.0f
+    const val BOSS_BORDER_WIDTH = 0.12f
+    /** 보스 등장 시각(초, 480 = 8:00)과 등장 후 제한 시간(초). 넘으면 패배 */
+    const val BOSS_APPEAR_TIME = 480f
+    const val BOSS_TIME_LIMIT = 180f
+    /** 보스 탄 반경 (지름 0.2u) */
+    const val BOSS_BULLET_RADIUS = 0.1f
+    /** 체력 비율이 이 아래가 되면 2페이즈로 한 번 전환 */
+    const val BOSS_PHASE2_HP_RATIO = 0.5f
+    const val BOSS_PHASE2_SPEED_MULT = 1.2f
+    /** 2페이즈 전환 순간 깜빡이는 시간과 깜빡임 주기 */
+    const val BOSS_PHASE2_FLASH_TIME = 0.5f
+    const val BOSS_BLINK_INTERVAL = 0.08f
+
+    /** 돌진: 예고선(length×width)을 보이며 정지 → length 만큼 speed 로 돌진. 돌진 중 접촉 피해 = damage */
+    class DashSpec(
+        val telegraphTime: Float, val length: Float, val width: Float, val speed: Float, val damage: Float,
+        val repeat: Int, val repeatTelegraphTime: Float,
+    )
+
+    /** 원형 탄막: chargeTime 발광 → directions 방향 탄을 waveInterval 간격으로 waves 회, 회차마다 rotateDeg 회전 */
+    class BarrageSpec(
+        val chargeTime: Float, val directions: Int, val waves: Int, val waveInterval: Float, val rotateDeg: Float,
+        val bulletSpeed: Float, val bulletLifetime: Float, val damage: Float,
+    )
+
+    /** 조준 연사: chargeTime 발광 + 조준선 → interval 간격으로 shots 발, 매 발 플레이어를 다시 조준 */
+    class StreamSpec(
+        val chargeTime: Float, val shots: Int, val interval: Float, val bulletSpeed: Float, val bulletLifetime: Float,
+        val damage: Float,
+    )
+
+    /** 페이즈 하나의 수치. 패턴 사이에 chaseTime 초 동안 추적만 하고, 직전과 다른 패턴 하나를 무작위로 실행 */
+    class BossPhase(val chaseTime: Float, val dash: DashSpec, val barrage: BarrageSpec, val stream: StreamSpec)
+
+    val BOSS_PHASE1 = BossPhase(
+        chaseTime = 2.0f,
+        dash = DashSpec(1.0f, 6.0f, 1.2f, 15.0f, 40f, repeat = 1, repeatTelegraphTime = 0f),
+        barrage = BarrageSpec(0.5f, 16, 4, 0.5f, 11.25f, 2.2f, 6.0f, 15f),
+        stream = StreamSpec(0.5f, 8, 0.15f, 3.5f, 4.0f, 12f),
+    )
+    val BOSS_PHASE2 = BossPhase(
+        chaseTime = 1.0f,
+        dash = DashSpec(1.0f, 6.0f, 1.2f, 15.0f, 40f, repeat = 2, repeatTelegraphTime = 0.6f),
+        barrage = BarrageSpec(0.5f, 16, 6, 0.5f, 11.25f, 2.2f, 6.0f, 15f),
+        stream = StreamSpec(0.5f, 12, 0.12f, 3.5f, 4.0f, 12f),
+    )
+
     // ---- 스폰 (10.4) ----
     class SpawnPhase(
         val start: Float,

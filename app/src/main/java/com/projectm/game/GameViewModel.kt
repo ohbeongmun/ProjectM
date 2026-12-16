@@ -60,6 +60,14 @@ class GameViewModel : ViewModel() {
         private set
     var hudLevel by mutableIntStateOf(1)
         private set
+    /** 보스가 살아 있는 동안 true. 보스 체력 바·남은 시간을 보여 준다 */
+    var hudBossActive by mutableStateOf(false)
+        private set
+    var hudBossSeconds by mutableIntStateOf(0)
+        private set
+    /** 보스 체력 비율 0~1. HUD 는 그리기 람다 안에서만 읽는다 */
+    var hudBossRatio by mutableFloatStateOf(1f)
+        private set
     /** 경험치 바 진행도 0~1. HUD 는 그리기 람다 안에서만 읽는다 */
     var hudExpProgress by mutableFloatStateOf(0f)
         private set
@@ -101,6 +109,9 @@ class GameViewModel : ViewModel() {
         hudSeconds = 0
         hudLevel = 1
         hudExpProgress = 0f
+        hudBossActive = false
+        hudBossSeconds = 0
+        hudBossRatio = 1f
         resultVictory = false
         resultKills = 0
         Logs.state("run start run=$runId character=$character")
@@ -153,9 +164,23 @@ class GameViewModel : ViewModel() {
         val exp = world.experience
         if (exp.level != hudLevel) hudLevel = exp.level
         if (exp.progress != hudExpProgress) hudExpProgress = exp.progress
+        val boss = world.boss
+        val bossActive = boss != null && boss.alive
+        if (bossActive != hudBossActive) hudBossActive = bossActive
+        if (boss != null && bossActive) {
+            val left = kotlin.math.ceil(world.bossTimeLeft).toInt()
+            if (left != hudBossSeconds) hudBossSeconds = left
+            if (boss.hpRatio != hudBossRatio) hudBossRatio = boss.hpRatio
+        }
         if (phase == Phase.Playing) {
             if (world.rules.isDecided) {
-                showResult(if (world.player.isDead) "player dead" else "rules")
+                showResult(
+                    when {
+                        world.rules.outcome == Rules.Outcome.Victory -> "boss defeated"
+                        world.player.isDead -> "player dead"
+                        else -> "boss time up"
+                    },
+                )
             } else if (world.pendingLevelUps > 0) {
                 // 레벨업: 게임을 멈추고(루프 취소) 카드 3장을 보여 준다 (3.1)
                 levelUpCards = world.rollLevelUp()
