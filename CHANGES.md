@@ -534,3 +534,19 @@
 ### 확인 결과
 - 매 커밋마다 `:app:assembleDebug`, `:app:lintDebug` 성공
 - 실행·Logcat 확인은 하지 않음 (사용자가 실행). 보스는 8분 지점에 나오므로 테스트 패널(C4)이 있어야 빠르게 확인 가능
+
+## C4 — 테스트 패널·실험 스위치·정리 (2026-12-17)
+
+### 커밋
+- 6c4a2de 실험 스위치·프레임 통계 / 2a5d828 테스트 패널 / 151bcfb libGDX 삭제
+
+### 만든 것
+- `config/ExperimentFlags.kt`: 실험 A `loopMode`, B `loopKey`, C `resetDtOnStart`, D `tickReadInComposition`, `logFrameStats`, 그리고 `DevOptions`(무적, FPS·적 수 표시). 기본값은 모두 정상
+- 스위치는 판 시작 때 `GameViewModel` 이 복사하고 `PM_EXP` 로 한 번 기록. `GameLoop` 가 값에 따라 루프 방식·키·이전 프레임 시각을 바꿈
+- `game/FrameStats.kt`: 1초마다 fps·dtAvg·dtMax (`logFrameStats` 가 켜졌을 때 `PM_EXP`)
+- `ui/game/TestPanel.kt`: 일시정지 창의 "테스트" 버튼(디버그 빌드만). 토글, 시간 +1분, 보스 즉시 소환, 스위치 A~D
+- libGDX 모듈 `core`·`android`·`lwjgl3`, `assets/`, `.run/` 삭제. `settings.gradle` 은 `app` 만 포함. `res/layout/` 없음
+
+### 확인 결과
+- Gradle 동기화, `:app:assembleDebug`, `:app:lintDebug` 성공. 디버그 APK: `app/build/outputs/apk/debug/app-debug.apk`
+- 설치·실행·Logcat 확인은 하지 않음 (사용자가 실행)
