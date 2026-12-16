@@ -5,9 +5,9 @@ import com.projectm.game.weapons.WeaponId
 import kotlin.random.Random
 
 /**
- * 레벨업 카드 3장 고르기 (명세서 9.2, C2 범위: 무기만).
- * 1. 최대 레벨이 아닌 보유 무기가 있으면 그 레벨업 1칸 (최소 1개 보장)
- * 2. 남은 칸은 가중치 무작위, 같은 후보는 겹치지 않음 (보유 3 : 새 무기 2)
+ * 레벨업 카드 3장 고르기 (명세서 9.2).
+ * 1. 최대 레벨이 아닌 보유 무기·패시브가 있으면 그 레벨업 1칸 (최소 1개 보장)
+ * 2. 남은 칸은 가중치 무작위, 같은 후보는 겹치지 않음 (보유 3 : 새 항목 2)
  * 3. 후보가 3개보다 적으면 있는 만큼, 하나도 없으면 "체력 회복" 한 장
  * 레벨업 때만 불리므로 목록을 새로 만들어도 괜찮다 (매 프레임이 아님).
  */
@@ -26,11 +26,24 @@ class LevelUp(private val random: Random) {
                 candidates.add(Candidate(LevelUpChoice.weaponUp(w.id, w.level), GameConfig.WEIGHT_OWNED_WEAPON, true))
             }
         }
-        // 새 무기 (빈 슬롯이 있을 때만)
+        // 보유 패시브 레벨업
+        for (i in inventory.passiveOrder.indices) {
+            val id = inventory.passiveOrder[i]
+            val level = inventory.passiveLevel(id)
+            if (level < id.spec.maxLevel) {
+                candidates.add(Candidate(LevelUpChoice.passiveUp(id, level), GameConfig.WEIGHT_OWNED_PASSIVE, true))
+            }
+        }
+        // 새 항목 (빈 슬롯이 있을 때만)
         if (inventory.hasFreeSlot) {
             for (id in WeaponId.entries) {
                 if (!inventory.hasWeapon(id)) {
                     candidates.add(Candidate(LevelUpChoice.newWeapon(id), GameConfig.WEIGHT_NEW_WEAPON, false))
+                }
+            }
+            for (id in PassiveId.entries) {
+                if (inventory.passiveLevel(id) == 0) {
+                    candidates.add(Candidate(LevelUpChoice.newPassive(id), GameConfig.WEIGHT_NEW_PASSIVE, false))
                 }
             }
         }

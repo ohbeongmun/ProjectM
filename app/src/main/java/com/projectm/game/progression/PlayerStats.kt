@@ -7,7 +7,6 @@ import com.projectm.config.GameConfig
  * - 퍼센트 보너스는 같은 능력치끼리 더한 뒤 곱한다: 공격력 = 무기 피해 × (1 + 패시브%)
  * - 쿨타임 = 무기 쿨타임 × (1 − 패시브%), 최소 배율 MIN_COOLDOWN_MULTIPLIER
  * - 레벨업·판 시작 때 [recalculate] 로 다시 계산한다
- * C2: 패시브가 아직 없어 기본값 그대로. 패시브 4종은 C3 에서 더한다.
  */
 class PlayerStats {
 
@@ -29,11 +28,22 @@ class PlayerStats {
     var projectileSpeedMultiplier = GameConfig.PLAYER_PROJECTILE_SPEED_MULTIPLIER
         private set
 
-    fun recalculate() {
-        val attack = 0f
-        val cooldown = 0f
-        val area = 0f
-        val projectileSpeed = 0f
+    fun recalculate(inventory: Inventory) {
+        var attack = 0f
+        var cooldown = 0f
+        var area = 0f
+        var projectileSpeed = 0f
+        for (id in PassiveId.entries) {
+            val level = inventory.passiveLevel(id)
+            if (level <= 0) continue
+            val bonus = id.spec.perLevel * level
+            when (id.spec.stat) {
+                GameConfig.PassiveStat.Attack -> attack += bonus
+                GameConfig.PassiveStat.Cooldown -> cooldown += bonus
+                GameConfig.PassiveStat.Area -> area += bonus
+                GameConfig.PassiveStat.ProjectileSpeed -> projectileSpeed += bonus
+            }
+        }
         damageMultiplier = GameConfig.PLAYER_ATTACK_MULTIPLIER + attack
         cooldownMultiplier = maxOf(GameConfig.MIN_COOLDOWN_MULTIPLIER, GameConfig.PLAYER_COOLDOWN_MULTIPLIER - cooldown)
         areaMultiplier = GameConfig.PLAYER_AREA_MULTIPLIER + area

@@ -44,7 +44,7 @@ class World(val character: CharacterId) {
     private val halfMapW = mapWidth / 2f
     private val halfMapH = mapHeight / 2f
 
-    val stats = PlayerStats().also { it.recalculate() }
+    val stats = PlayerStats()
     /** 플레이어 (원점 = 맵 가운데) */
     val player = Player(character, stats)
 
@@ -53,6 +53,7 @@ class World(val character: CharacterId) {
     /** 보유 무기. 시작 무기는 캐릭터마다 다르다 (7.5): 암살자 = 단검, 마법사 = 유도 구슬 */
     val inventory = Inventory().also {
         it.addWeapon(if (character == CharacterId.Assassin) WeaponId.Dagger else WeaponId.HomingOrb)
+        stats.recalculate(it)
     }
 
     val experience = Experience()
@@ -283,9 +284,11 @@ class World(val character: CharacterId) {
         when (choice.kind) {
             LevelUpChoice.Kind.WeaponUp -> choice.weapon?.let { inventory.levelUpWeapon(it) }
             LevelUpChoice.Kind.NewWeapon -> choice.weapon?.let { inventory.addWeapon(it) }
+            LevelUpChoice.Kind.PassiveUp -> choice.passive?.let { inventory.levelUpPassive(it) }
+            LevelUpChoice.Kind.NewPassive -> choice.passive?.let { inventory.addPassive(it) }
             LevelUpChoice.Kind.Heal -> player.heal(stats.maxHp * GameConfig.LEVEL_UP_FALLBACK_HEAL_RATIO)
         }
-        stats.recalculate()
+        stats.recalculate(inventory)
         if (pendingLevelUps > 0) pendingLevelUps--
     }
 

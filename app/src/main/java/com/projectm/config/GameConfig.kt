@@ -153,6 +153,17 @@ object GameConfig {
         OrbLevel(damage = 12f, cooldown = 0.9f, count = 3),
     )
 
+    // ---- 패시브 (8.3) ----
+    enum class PassiveStat { Attack, ProjectileSpeed, Area, Cooldown }
+
+    /** [perLevel] 0.10 = 10%. 레벨에 비례해 더해진다 */
+    class PassiveSpec(val stat: PassiveStat, val perLevel: Float, val maxLevel: Int)
+
+    val PASSIVE_MIGHT = PassiveSpec(PassiveStat.Attack, perLevel = 0.10f, maxLevel = 5)
+    val PASSIVE_SWIFTNESS = PassiveSpec(PassiveStat.ProjectileSpeed, perLevel = 0.10f, maxLevel = 5)
+    val PASSIVE_EXPANSION = PassiveSpec(PassiveStat.Area, perLevel = 0.10f, maxLevel = 5)
+    val PASSIVE_HASTE = PassiveSpec(PassiveStat.Cooldown, perLevel = 0.08f, maxLevel = 5)
+
     // ---- 캐릭터 (7.5, 15장) ----
     const val ASSASSIN_COLOR = 0xFFFFFFFF
     const val WIZARD_COLOR = 0xFF8FD8FF
