@@ -25,6 +25,8 @@ abstract class Weapon(val id: WeaponId, initialLevel: Int = 1) {
     companion object {
         fun create(id: WeaponId): Weapon = when (id) {
             WeaponId.Dagger -> Dagger()
+            WeaponId.Slash -> Slash()
+            WeaponId.Aura -> Aura()
             WeaponId.HomingOrb -> HomingOrb()
         }
     }

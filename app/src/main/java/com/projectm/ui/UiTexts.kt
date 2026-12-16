@@ -13,12 +13,16 @@ object UiTexts {
 
     fun weaponName(id: WeaponId): String = when (id) {
         WeaponId.Dagger -> "단검"
+        WeaponId.Slash -> "베기"
+        WeaponId.Aura -> "오라"
         WeaponId.HomingOrb -> "유도 구슬"
     }
 
     /** 무기를 [toLevel] 로 올릴 때 문구 (Lv1 = 무기 설명) */
     fun weaponLevelDesc(id: WeaponId, toLevel: Int): String = when (id) {
         WeaponId.Dagger -> listOf("이동 방향으로 단검을 던진다", "발사 +1", "피해 +5", "발사 +1", "피해 +5")
+        WeaponId.Slash -> listOf("이동 방향 앞을 부채꼴로 벤다", "피해 +10", "범위 +20%", "피해 +10", "범위 +20%")
+        WeaponId.Aura -> listOf("주변 적에게 계속 피해를 준다", "반경 +0.15", "피해 +3", "반경 +0.15", "피해 +3")
         WeaponId.HomingOrb -> listOf("가까운 적을 쫓는 구슬을 쏜다", "발사 +1", "쿨타임 −0.15초", "발사 +1", "쿨타임 −0.15초")
     }.getOrElse(toLevel - 1) { "" }
 
@@ -39,6 +43,8 @@ object UiTexts {
     /** 무기의 짝 패시브 (진화 조건). 짝 무기가 아직 없는 패시브는 힌트가 없다 */
     fun pairPassive(id: WeaponId): PassiveId = when (id) {
         WeaponId.Dagger -> PassiveId.Swiftness
+        WeaponId.Slash -> PassiveId.Might
+        WeaponId.Aura -> PassiveId.Expansion
         WeaponId.HomingOrb -> PassiveId.Haste
     }
 

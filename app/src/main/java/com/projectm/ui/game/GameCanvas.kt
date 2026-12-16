@@ -14,7 +14,11 @@ import com.projectm.game.GameViewModel
 import com.projectm.game.World
 import com.projectm.game.entities.Pickup
 import com.projectm.game.entities.Projectile
+import com.projectm.game.weapons.Aura
+import com.projectm.game.weapons.Slash
 import kotlin.math.ceil
+import kotlin.math.cos
+import kotlin.math.sin
 
 private val FLOOR = Color(GameConfig.FLOOR_COLOR)
 private val GRID = Color(GameConfig.GRID_COLOR)
@@ -39,9 +43,11 @@ fun GameCanvas(vm: GameViewModel, modifier: Modifier = Modifier) {
         val scale = size.height / world.camera.viewHeight
         drawFloor(world, scale)
         drawPickups(world, scale, arrow)
+        drawWeaponsUnder(world, scale)
         drawEnemies(world, scale)
         drawPlayer(world, scale, arrow)
         drawProjectiles(world, scale)
+        drawWeaponsOver(world, scale)
     }
 }
 
@@ -139,6 +145,51 @@ private fun DrawScope.drawPickups(world: World, scale: Float, path: Path) {
     }
 }
 
+/** 적 아래에 그리는 무기: 오라는 반투명 노란 원, 항상 표시 (15장) */
+private fun DrawScope.drawWeaponsUnder(world: World, scale: Float) {
+    val weapons = world.inventory.weapons
+    for (i in weapons.indices) {
+        val w = weapons[i]
+        if (w is Aura) {
+            val p = world.player.position
+            drawCircle(
+                AURA_COLOR,
+                radius = w.radius(world) * scale,
+                center = Offset(sx(world, p.x, scale), sy(world, p.y, scale)),
+            )
+        }
+    }
+}
+
+/** 캐릭터 위에 그리는 무기: 베기 부채꼴. 휘두른 뒤 짧게 옅어지며 캐릭터를 따라간다 (15장) */
+private fun DrawScope.drawWeaponsOver(world: World, scale: Float) {
+    val weapons = world.inventory.weapons
+    for (i in weapons.indices) {
+        val w = weapons[i]
+        if (w is Slash) {
+            val strength = w.effectStrength
+            if (strength <= 0f) continue
+            val p = world.player.position
+            val offset = GameConfig.SLASH_OFFSET
+            val ax = p.x + cos(w.effectAngle) * offset
+            val ay = p.y + sin(w.effectAngle) * offset
+            val r = w.effectRadius * scale
+            val center = Offset(sx(world, ax, scale), sy(world, ay, scale))
+            // 세계 각도는 반시계, 화면 각도는 시계 방향이라 부호를 뒤집는다
+            val aimDeg = Math.toDegrees(w.effectAngle.toDouble()).toFloat()
+            drawArc(
+                SLASH_COLOR,
+                startAngle = -(aimDeg + GameConfig.SLASH_ARC_DEG / 2f),
+                sweepAngle = GameConfig.SLASH_ARC_DEG,
+                useCenter = true,
+                topLeft = Offset(center.x - r, center.y - r),
+                size = Size(r * 2f, r * 2f),
+                alpha = strength,
+            )
+        }
+    }
+}
+
 /** 투사체 (15장): 단검 = 흰 짧은 막대, 유도 구슬 = 하늘색 작은 원 + 옅은 빛 */
 private fun DrawScope.drawProjectiles(world: World, scale: Float) {
     val list = world.projectiles
@@ -213,6 +264,8 @@ private const val GEM_TALL = 1.3f
 private const val HEAL_ARM = 0.16f
 private const val HEAL_THICK = 0.055f
 private val GEM_COLOR = Color(0xFF6FE3C1)
+private val AURA_COLOR = Color(0x29FFE64D)
+private val SLASH_COLOR = Color(0x8CF2F2FF)
 private val CHEST_COLOR = Color(0xFFFFD24A)
 private const val BLADE_HALF_LENGTH = 0.22f
 private const val BLADE_WIDTH = 0.08f

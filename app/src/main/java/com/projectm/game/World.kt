@@ -432,7 +432,12 @@ class World(val character: CharacterId) {
     }
 
     /** 무기 판정 범위에 더하는 적 반경 최댓값 */
-    private fun maxEnemyRadius(): Float = MAX_NORMAL_RADIUS
+    fun maxEnemyRadius(): Float = MAX_NORMAL_RADIUS
+
+    /** (x, y) 에서 [radius] 안에 있을 수 있는 적을 [out] 에 담는다 (격자 칸 단위, 거리는 호출 쪽이 확인) */
+    fun queryEnemies(x: Float, y: Float, radius: Float, out: ArrayList<Enemy>) {
+        grid.query(x, y, radius, out)
+    }
 
     /**
      * 적끼리 겹칠 때 아래쪽(y가 작은) 적이 앞에 보이게 y 큰 순서로 정렬한다 (명세서 15장).

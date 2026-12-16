@@ -184,6 +184,35 @@ object GameConfig {
         DaggerLevel(damage = 20f, cooldown = 1.0f, count = 3, pierce = 1),
     )
 
+    // ---- 무기: 베기 (8.2) ----
+    class SlashLevel(val damage: Float, val cooldown: Float, val radius: Float)
+
+    const val SLASH_KNOCKBACK = 0.3f
+    /** 기준점: 캡릭터 중심에서 조준 방향으로 이만큼 */
+    const val SLASH_OFFSET = 0.3f
+    const val SLASH_ARC_DEG = 90f
+    /** 베는 그림이 보이는 시간 */
+    const val SLASH_EFFECT_TIME = 0.15f
+    val SLASH_LEVELS = listOf(
+        SlashLevel(damage = 20f, cooldown = 1.5f, radius = 1.2f),
+        SlashLevel(damage = 30f, cooldown = 1.5f, radius = 1.2f),
+        SlashLevel(damage = 30f, cooldown = 1.5f, radius = 1.44f),
+        SlashLevel(damage = 40f, cooldown = 1.5f, radius = 1.44f),
+        SlashLevel(damage = 40f, cooldown = 1.5f, radius = 1.68f),
+    )
+
+    // ---- 무기: 오라 (8.2) ----
+    class AuraLevel(val damage: Float, val tick: Float, val radius: Float)
+
+    const val AURA_KNOCKBACK = 0f
+    val AURA_LEVELS = listOf(
+        AuraLevel(damage = 5f, tick = 0.5f, radius = 0.8f),
+        AuraLevel(damage = 5f, tick = 0.5f, radius = 0.95f),
+        AuraLevel(damage = 8f, tick = 0.5f, radius = 0.95f),
+        AuraLevel(damage = 8f, tick = 0.5f, radius = 1.1f),
+        AuraLevel(damage = 11f, tick = 0.5f, radius = 1.1f),
+    )
+
     // ---- 무기: 유도 구슬 (8.2) ----
     class OrbLevel(val damage: Float, val cooldown: Float, val count: Int)
 
