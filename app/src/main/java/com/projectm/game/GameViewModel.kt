@@ -8,6 +8,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import com.projectm.Logs
+import com.projectm.config.DevOptions
+import com.projectm.config.ExperimentFlags
+import com.projectm.config.LoopKey
+import com.projectm.config.LoopMode
 import com.projectm.game.progression.LevelUpChoice
 
 /**
@@ -40,6 +44,32 @@ class GameViewModel : ViewModel() {
     /** 결과 (Result 단계에서만 의미 있음) */
     var resultVictory by mutableStateOf(false)
         private set
+
+    // ---- 실험 스위치 사본 (명세서 6장). 판 시작 때 ExperimentFlags 에서 복사하고 그 판 동안 바뀌지 않는다 ----
+    var loopMode = LoopMode.FRAME_NANOS
+        private set
+    var loopKey = LoopKey.NORMAL
+        private set
+    var resetDtOnStart = true
+        private set
+    var tickReadInComposition = false
+        private set
+
+    /** 마지막으로 처리한 프레임 시각(ns). resetDtOnStart = false 실험에서 새 루프가 이어 쓴다 */
+    var lastFrameNanos = -1L
+
+    /** 화면 왼쪽 위 FPS·적 수 표시 문구 (테스트 패널 토글, 1초마다 갱신) */
+    var debugStats by mutableStateOf("")
+        private set
+
+    /** 한 프레임 통계를 받아 표시 문구를 고친다. 1초에 한 번만 불린다 */
+    fun updateDebugStats(stats: FrameStats) {
+        debugStats = if (DevOptions.showStats) {
+            String.format(java.util.Locale.US, "FPS %.0f  적 %d", stats.fps, world.enemies.size)
+        } else {
+            ""
+        }
+    }
 
     /** 레벨업 패널의 카드. LevelUp 단계에서만 의미 있음 */
     var levelUpCards by mutableStateOf<List<LevelUpChoice>>(emptyList())
@@ -102,6 +132,15 @@ class GameViewModel : ViewModel() {
         if (runToken == startedToken) return runId
         startedToken = runToken
         world = World(character)
+        loopMode = ExperimentFlags.loopMode
+        loopKey = ExperimentFlags.loopKey
+        resetDtOnStart = ExperimentFlags.resetDtOnStart
+        tickReadInComposition = ExperimentFlags.tickReadInComposition
+        lastFrameNanos = -1L
+        Logs.exp(
+            "experiment loopMode=$loopMode loopKey=$loopKey " +
+                "resetDtOnStart=$resetDtOnStart tickReadInComposition=$tickReadInComposition",
+        )
         world.chestListener = World.ChestListener { reward -> showNotice(reward) }
         notice = null
         runId++
@@ -157,6 +196,7 @@ class GameViewModel : ViewModel() {
      * 단계 전환은 Playing 일 때만 한다. 루프가 취소되기 직전 한 프레임이 더 돌아도 전환이 겹치지 않게.
      */
     fun step(dt: Float) {
+        world.player.devInvincible = DevOptions.invincible
         world.update(dt)
         frameTick++
         val seconds = world.time.toInt()

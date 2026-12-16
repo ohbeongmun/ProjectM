@@ -23,7 +23,11 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.projectm.Logs
+import com.projectm.config.ExperimentFlags
 import com.projectm.config.GameConfig
+import com.projectm.config.LoopKey
+import com.projectm.config.LoopMode
+import com.projectm.game.FrameStats
 import com.projectm.game.CharacterId
 import com.projectm.game.GameViewModel
 import com.projectm.game.Phase
@@ -38,6 +42,7 @@ import com.projectm.ui.game.PausePanel
 import com.projectm.ui.game.ResultPanel
 import com.projectm.ui.game.TouchLayer
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlin.math.min
 
 /**
@@ -54,6 +59,9 @@ fun GameScreen(character: CharacterId, runToken: Int, onExit: () -> Unit) {
         Logs.state("GameScreen enter")
         onDispose { Logs.state("GameScreen dispose") }
     }
+
+    // 실험 D: 켜면 GameScreen 본문이 frameTick 을 읽어, 루프가 tick 을 올릴 때마다 재구성된다 (정상은 Canvas 그리기 람다 안에서만 읽음)
+    if (vm.tickReadInComposition && vm.frameTick < 0L) Logs.state("never")
 
     GameLoop(vm, runId)
     PauseOnBackground(vm)
@@ -169,26 +177,53 @@ private fun VibrateOnHit(vm: GameViewModel, runId: Int) {
  * 코루틴 ① 게임 루프 (명세서 5.1, 5.2).
  * 키는 (실행 여부, 판 번호). phase 가 Playing 이 아니게 되면 키가 바뀌어 이 코루틴이 취소된다.
  * 루프를 빠져나오는 별도 플래그는 쓰지 않는다 (취소 하나로 통일).
+ *
+ * 실험 스위치(명세서 6장, 판 시작 때 정해져 그 판 동안 고정):
+ * - A loopMode: FRAME_NANOS(정상) / DELAY16 (delay(16) + System.nanoTime())
+ * - B loopKey: NORMAL(정상) / FIXED (LaunchedEffect(Unit) 계열의 고정 키, 단계 확인 없음)
+ * - C resetDtOnStart: false 면 새 루프가 이전 루프의 마지막 프레임 시각을 이어 쓴다
  */
 @Composable
 private fun GameLoop(vm: GameViewModel, runId: Int) {
+    val fixed = vm.loopKey == LoopKey.FIXED
     val running = vm.phase == Phase.Playing
-    LaunchedEffect(running, runId) {
-        if (!running) return@LaunchedEffect
+    LaunchedEffect(if (fixed) FIXED_KEY else running, runId) {
+        if (!fixed && !running) return@LaunchedEffect
         val id = vm.nextLoopId()
-        // 새 루프는 이전 프레임 시각을 버린다 (재개 직후 한꺼번에 시간이 흐르지 않게, 2장)
-        var last = -1L
+        // 새 루프는 이전 프레임 시각을 버린다 (재개 직후 한꺼번에 시간이 흐르지 않게, 2장). 실험 C 에서만 이어 쓴다
+        var last = if (vm.resetDtOnStart) -1L else vm.lastFrameNanos
         var frames = 0
+        val stats = FrameStats()
         Logs.coro("[loop#$id] start run=$runId gameTime=${Logs.time(vm.world.time)}")
         // 매 프레임 람다를 새로 만들지 않도록 한 번만 만든다
         val onFrame: (Long) -> Unit = { now ->
-            val dt = if (last < 0L) 0f else min((now - last) / NANOS_PER_SECOND, GameConfig.MAX_FRAME_DT)
+            val rawDt = if (last < 0L) 0f else (now - last) / NANOS_PER_SECOND
             last = now
-            vm.step(dt)
+            vm.lastFrameNanos = now
+            vm.step(min(rawDt, GameConfig.MAX_FRAME_DT))
             frames++
+            // 1초마다 fps·dt 통계 (logFrameStats 가 켜져 있을 때만 로그)
+            if (stats.add(rawDt)) {
+                if (ExperimentFlags.logFrameStats) {
+                    Logs.exp(
+                        String.format(
+                            java.util.Locale.US, "loop#%d fps=%.1f dtAvg=%.2fms dtMax=%.2fms",
+                            id, stats.fps, stats.dtAvgMs, stats.dtMaxMs,
+                        ),
+                    )
+                }
+                vm.updateDebugStats(stats)
+            }
         }
         try {
-            while (true) withFrameNanos(onFrame)
+            if (vm.loopMode == LoopMode.FRAME_NANOS) {
+                while (true) withFrameNanos(onFrame)
+            } else {
+                while (true) {
+                    delay(DELAY_LOOP_MS)
+                    onFrame(System.nanoTime())
+                }
+            }
         } catch (e: CancellationException) {
             Logs.coro("[loop#$id] cancelled phase=${vm.phase} frames=$frames gameTime=${Logs.time(vm.world.time)}")
             throw e // 취소 예외는 반드시 다시 던진다
@@ -199,3 +234,9 @@ private fun GameLoop(vm: GameViewModel, runId: Int) {
 }
 
 private const val NANOS_PER_SECOND = 1_000_000_000f
+
+/** 실험 B(FIXED) 에서 단계와 무관하게 쓰는 고정 키 */
+private const val FIXED_KEY = "fixed"
+
+/** 실험 A(DELAY16) 의 루프 간격 (ms) */
+private const val DELAY_LOOP_MS = 16L
