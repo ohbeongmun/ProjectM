@@ -14,6 +14,11 @@
 | 1aeb05a | 2026-12-13 | C1: 카운트다운 코루틴 ② (CountdownOverlay) |
 | 15542c8 | 2026-12-13 | C1: 일시정지·결과 패널, BackHandler 규칙 |
 | 1ca46a2 | 2026-12-13 | C1: 생명주기 관찰 (ON_PAUSE → Paused) |
+| a529306 | 2026-12-13 | C2: 일반 적 A~D·스폰 (SimplePool, SpatialGrid, Spawner, Enemy) |
+| bcdd7a7 | 2026-12-13 | C2: 플레이어 체력·피격·회피·진동, 패배 판정 (Player, Rules, DodgeButton) |
+| bdba623 | 2026-12-17 | C2: 단검·유도 구슬 무기와 투사체 (Weapon, Projectile, Inventory) |
+| 5dbabb7 | 2026-12-17 | C2: 경험치 젬·회복 드롭과 끌림, HUD 경험치 바 (Pickup, Experience) |
+| 23b9c98 | 2026-12-17 | C2: 레벨업 패널과 카드 뽑기 (LevelUp, LevelUpPanel, LevelUp 단계) |
 
 ## 코루틴 (동결 기준)
 | # | 이름 | 파일:줄 (시작) | 취소 처리 파일:줄 | 키 |
@@ -37,6 +42,12 @@
 - 카운트다운 코루틴 위치: `GameScreen` 에서 `LaunchedEffect(phase)` 로 돌리는 방법 대신, Countdown 일 때만 화면에 들어오는 `CountdownOverlay` 안의 `LaunchedEffect(Unit)` 로 둠 (화면에서 빠지면 취소)
 - 게임 루프 프레임 람다: `withFrameNanos { ... }` 를 매 반복 새로 쓰는 대신 `onFrame` 람다를 한 번 만들어 재사용 (매 프레임 객체 생성 금지 규칙)
 
+- 단계 전환 위치: 사망·레벨업 전환은 `GameViewModel.step` 에서 `phase == Playing` 일 때만 한다. 루프가 취소되기 직전 한 프레임이 더 돌아도 전환이 겹치지 않게 하려는 것
+- 회피 버튼 입력: `World.input.dodgeRequested` 플래그만 켜고 실제 회피는 게임 루프가 처리. 버튼 `pointerInput` 안에서 월드를 직접 고치지 않음 (조이스틱과 같은 방식)
+- 피격 진동: `World` 가 안드로이드 API 를 모르도록 `HitListener` 콜백을 두고 `GameScreen` 의 `DisposableEffect` 가 `Vibrator` 를 연결
+- 경험치 바: 진행도를 `() -> Float` 로 넘겨 `drawBehind` 안에서만 읽음 (값이 자주 바뀌어도 Hud 재구성 없이 다시 그리기만)
+- 레벨업 카드 너비: `LocalConfiguration.screenWidthDp` 대신 `BoxWithConstraints.maxWidth` 사용 (lint 경고 회피, 25%)
+
 ## 버그 기록
 | 증상 | 원인 | 해결 | 커밋 |
 | --- | --- | --- | --- |
@@ -50,4 +61,8 @@
 - C1: 로그 태그·함수는 `Logs.kt` 한 곳에 모음. 공용 버튼·확인 창은 `ui/components/` (명세서 2.2 에 없는 폴더)
 - C1: 카메라는 `game/Camera.kt` 로 따로 둠 (명세서 2.2 목록에 없음). C2 의 스폰 위치 계산이 화면 범위를 써야 해서
 - C1: 회피 버튼은 C1 범위(원 하나와 조이스틱 이동)에 없어 C2 로 미룸
+- C2: 회피 버튼은 C1 에서 미뤘던 대로 C2 에 만듦. 위치는 오른쪽 아래, 가장자리에서 32dp (명세서에 위치 여백 수치 없음)
+- C2: 피격 깜빡임 주기 0.1초, 회피 중 투명도 0.5, 투사체가 맵 밖 1u 나가면 소멸, 회복 아이템 드롭 위치 간격 0.2u — 명세서에 없어 정한 값 (GameConfig 가 아니라 해당 파일 상수. 밸런스 수치가 아니라 그리기·정리용이라 판단)
+- C2: 레벨업 후보가 없을 때 카드는 "체력 회복" 한 장만 (libGDX판의 "소울" 카드는 소울이 C3 항목이라 뺌)
+- C2: 레벨업 카드 글자(무기 이름·설명)는 `ui/UiTexts.kt` 에 둠 (명세서 2.2 폴더 목록에 없는 파일)
 - C1: 결과 패널은 C2 항목이지만, "나가기 → 패배 → 메인 메뉴"(화면 이탈 시나리오)에 필요해 간단한 형태(결과·시간)로 먼저 만듦

@@ -489,3 +489,25 @@
 ### 확인 결과
 - `:app:assembleDebug`, `:app:lintDebug` 성공
 - 에뮬레이터 실행·Logcat 확인은 아직 하지 않음 (사용자가 실행)
+
+## C2 — 핵심 게임 이식 (2026-12-13 ~ 12-17)
+
+### 커밋
+- a529306 일반 적·스폰 / bcdd7a7 플레이어 체력·피격·회피·패배 / bdba623 단검·유도 구슬 / 5dbabb7 경험치 젬·회복·HUD 바 / 23b9c98 레벨업 패널
+
+### 파일 (app/src/main/java/com/projectm/)
+- `game/`: `SimplePool`, `SpatialGrid`, `Spawner`, `Rules`, `World`(적·투사체·드롭·충돌·승패), `GameViewModel`(레벨업·결과 전환)
+- `game/entities/`: `Enemy`, `Player`, `Projectile`, `Pickup`
+- `game/weapons/`: `WeaponId`, `Weapon`, `Dagger`, `HomingOrb`
+- `game/progression/`: `PlayerStats`, `Experience`, `Inventory`, `LevelUp`, `LevelUpChoice`
+- `ui/game/`: `DodgeButton`, `LevelUpPanel`, `GameCanvas`(적·드롭·투사체·플레이어), `Hud`(경험치 바·Lv), `ResultPanel`(처치 수)
+- `ui/UiTexts`, `config/GameConfig`(C2 수치 전부, libGDX JSON 값 그대로)
+
+### 동작 요약
+- 시작 무기: 암살자 = 단검, 마법사 = 유도 구슬
+- 체력 0 → `Rules` 패배 → Result. 레벨업 → LevelUp 단계(루프 취소) → 카드 선택 → Playing(루프 새로 시작)
+- 패시브·진화·정예·보스·소울·상자·저장·알림은 C3 이후. libGDX 모듈 삭제는 C4
+
+### 확인 결과
+- 매 커밋마다 `:app:assembleDebug`, `:app:lintDebug` 성공
+- 실행·Logcat 확인은 아직 하지 않음 (사용자가 실행)
