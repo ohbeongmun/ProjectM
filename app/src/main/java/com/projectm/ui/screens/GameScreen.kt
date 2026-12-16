@@ -7,6 +7,8 @@ import android.os.VibratorManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -15,13 +17,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.projectm.BuildConfig
 import com.projectm.Logs
 import com.projectm.config.ExperimentFlags
 import com.projectm.config.GameConfig
@@ -39,6 +46,7 @@ import com.projectm.ui.game.Hud
 import com.projectm.ui.game.LevelUpPanel
 import com.projectm.ui.game.NoticeBanner
 import com.projectm.ui.game.PausePanel
+import com.projectm.ui.game.TestPanel
 import com.projectm.ui.game.ResultPanel
 import com.projectm.ui.game.TouchLayer
 import kotlinx.coroutines.CancellationException
@@ -69,6 +77,8 @@ fun GameScreen(character: CharacterId, runToken: Int, onExit: () -> Unit) {
 
     // "나가기" 확인 창. 뒤로 가기가 먼저 닫아야 해서 여기 둔다 (화면 전용 상태)
     var confirmQuit by remember { mutableStateOf(false) }
+    // 테스트 패널 (디버그 빌드 전용, 14.4)
+    var showTest by remember { mutableStateOf(false) }
 
     /*
      * 뒤로 가기 (명세서 3.3)
@@ -80,7 +90,11 @@ fun GameScreen(character: CharacterId, runToken: Int, onExit: () -> Unit) {
     BackHandler {
         when (vm.phase) {
             Phase.Playing, Phase.Countdown -> vm.pause("back")
-            Phase.Paused -> if (confirmQuit) confirmQuit = false else vm.resume("back")
+            Phase.Paused -> when {
+                showTest -> showTest = false
+                confirmQuit -> confirmQuit = false
+                else -> vm.resume("back")
+            }
             Phase.LevelUp -> Unit
             Phase.Result -> onExit()
         }
@@ -101,9 +115,21 @@ fun GameScreen(character: CharacterId, runToken: Int, onExit: () -> Unit) {
         )
         DodgeButton(vm)
         NoticeBanner(vm)
+        // FPS·적 수 (테스트 패널 토글). 왼쪽 위 작게, 1초마다 바뀐다
+        if (vm.debugStats.isNotEmpty()) {
+            Text(
+                vm.debugStats,
+                color = Color.White,
+                fontSize = 12.sp,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(top = DEBUG_STATS_TOP_DP.dp, start = 12.dp),
+            )
+        }
         when (vm.phase) {
             Phase.Countdown -> CountdownOverlay(vm)
-            Phase.Paused -> PausePanel(
+            Phase.Paused -> Box(Modifier.fillMaxSize()) {
+                PausePanel(
                 confirmQuit = confirmQuit,
                 onResume = { vm.resume("resume button") },
                 onQuitPressed = { confirmQuit = true },
@@ -112,7 +138,11 @@ fun GameScreen(character: CharacterId, runToken: Int, onExit: () -> Unit) {
                     vm.quitRun()
                 },
                 onQuitCancelled = { confirmQuit = false },
-            )
+                    onTest = if (BuildConfig.DEBUG) ({ showTest = true }) else null,
+                )
+                // 테스트 패널은 일시정지 창 위에만 뜬다 (디버그 빌드)
+                if (BuildConfig.DEBUG && showTest) TestPanel(vm, onClose = { showTest = false })
+            }
             Phase.Result -> ResultPanel(vm.resultVictory, vm.hudSeconds, vm.resultKills, onMainMenu = onExit)
             Phase.LevelUp -> LevelUpPanel(vm.levelUpCards, onPick = vm::pickLevelUpCard)
             Phase.Playing -> Unit
@@ -234,6 +264,9 @@ private fun GameLoop(vm: GameViewModel, runId: Int) {
 }
 
 private const val NANOS_PER_SECOND = 1_000_000_000f
+
+/** FPS·적 수 표시의 위쪽 간격 (dp). 경험치 바·Lv 아래 */
+private const val DEBUG_STATS_TOP_DP = 44f
 
 /** 실험 B(FIXED) 에서 단계와 무관하게 쓰는 고정 키 */
 private const val FIXED_KEY = "fixed"

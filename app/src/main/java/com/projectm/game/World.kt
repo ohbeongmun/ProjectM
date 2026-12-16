@@ -190,13 +190,26 @@ class World(val character: CharacterId) {
 
     /** 보스 등장 시각이 되면 화면 밖에서 한 번 내보낸다 (8.1) */
     private fun spawnBossIfDue() {
-        if (boss != null || time < GameConfig.BOSS_APPEAR_TIME) return
+        if (time >= GameConfig.BOSS_APPEAR_TIME) spawnBoss()
+    }
+
+    /** 보스를 화면 밖에서 내보낸다. 이미 나왔으면 아무것도 하지 않는다 */
+    private fun spawnBoss() {
+        if (boss != null) return
         if (!spawner.pickSpawnPoint(camera, halfMapW, halfMapH, GameConfig.BOSS.radius, spawnPoint)) return
         val b = Boss(random)
         b.initBoss(spawnPoint.x, spawnPoint.y, nextSerial++)
         enemies.add(b)
         boss = b
         bossAppearTime = time
+    }
+
+    /** 테스트 패널: 보스 즉시 소환 (14.4, 디버그 빌드 전용) */
+    fun devSummonBoss() = spawnBoss()
+
+    /** 테스트 패널: 게임 시간 +[seconds]초 (14.4, 디버그 빌드 전용). 스폰 구간·정예·보스 시각이 따라서 앞당겨진다 */
+    fun devAddTime(seconds: Float) {
+        time += seconds
     }
 
     fun fireEnemyBullet(

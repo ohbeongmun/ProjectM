@@ -31,6 +31,8 @@ fun PausePanel(
     onQuitPressed: () -> Unit,
     onQuitConfirmed: () -> Unit,
     onQuitCancelled: () -> Unit,
+    /** 디버그 빌드에서만 넘긴다. null 이면 "테스트" 버튼을 보이지 않는다 (14.4) */
+    onTest: (() -> Unit)? = null,
 ) {
     Box(
         Modifier
@@ -47,6 +49,7 @@ fun PausePanel(
             Text("일시정지", color = Color.White, fontSize = 36.sp)
             GameButton("계속하기", Modifier.width(240.dp), onResume)
             GameButton("나가기", Modifier.width(240.dp), onQuitPressed)
+            if (onTest != null) GameButton("테스트", Modifier.width(240.dp), onTest)
         }
         if (confirmQuit) {
             ConfirmOverlay("나가면 패배로 처리됩니다. 나갈까요?", onYes = onQuitConfirmed, onNo = onQuitCancelled)
