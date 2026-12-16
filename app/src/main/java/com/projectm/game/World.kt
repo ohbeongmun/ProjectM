@@ -3,7 +3,10 @@ package com.projectm.game
 import com.projectm.config.GameConfig
 import com.projectm.game.entities.Enemy
 import com.projectm.game.entities.Player
+import com.projectm.game.entities.Projectile
+import com.projectm.game.progression.Inventory
 import com.projectm.game.progression.PlayerStats
+import com.projectm.game.weapons.WeaponId
 import kotlin.math.min
 import kotlin.math.sqrt
 import kotlin.random.Random
@@ -43,6 +46,15 @@ class World(val character: CharacterId) {
 
     var hitListener: HitListener? = null
 
+    /** 보유 무기. 시작 무기는 캐릭터마다 다르다 (7.5): 암살자 = 단검, 마법사 = 유도 구슬 */
+    val inventory = Inventory().also {
+        it.addWeapon(if (character == CharacterId.Assassin) WeaponId.Dagger else WeaponId.HomingOrb)
+    }
+
+    /** 날아다니는 플레이어 투사체. 풀로 재사용한다 */
+    val projectiles = ArrayList<Projectile>(INITIAL_PROJECTILES)
+    private val projectilePool = SimplePool(INITIAL_PROJECTILES) { Projectile() }
+
     /** 처치 수 (결과 패널, 14.2). 무기 커밋에서 올린다 */
     var kills = 0
         private set
@@ -81,6 +93,12 @@ class World(val character: CharacterId) {
         rebuildGrid()
         separateEnemies(dt)
         applyContactDamage()
+
+        // 무기 발사 → 투사체 이동·명중 → 죽은 적 제거
+        val weapons = inventory.weapons
+        for (i in weapons.indices) weapons[i].update(dt, this)
+        updateProjectiles(dt)
+        removeDeadEnemies()
 
         sortEnemiesForDraw()
 
@@ -159,6 +177,101 @@ class World(val character: CharacterId) {
         }
     }
 
+    /** 화면 안에 있는 살아 있는 적을 [out] 에 담는다 (유도 구슬 타겟용) */
+    fun enemiesOnScreen(out: ArrayList<Enemy>) {
+        out.clear()
+        for (i in enemies.indices) {
+            val e = enemies[i]
+            if (e.alive && e.position.x >= camera.left && e.position.x <= camera.right &&
+                e.position.y >= camera.bottom && e.position.y <= camera.top
+            ) out.add(e)
+        }
+    }
+
+    /** [from] 에서 가장 가까운 살아 있는 적. 없으면 null */
+    private fun nearestEnemy(from: Vec2): Enemy? {
+        var best: Enemy? = null
+        var bestD2 = Float.MAX_VALUE
+        for (i in enemies.indices) {
+            val e = enemies[i]
+            if (!e.alive) continue
+            val d2 = e.position.dst2(from)
+            if (d2 < bestD2) {
+                bestD2 = d2
+                best = e
+            }
+        }
+        return best
+    }
+
+    /**
+     * 적에게 피해를 준다. ([dirX], [dirY])는 넉백 방향 단위 벡터, [knockback]은 무기 넉백 거리.
+     * 죽으면 처치 수를 올린다. 목록에서 빼는 일은 프레임 끝의 [removeDeadEnemies] 가 한다.
+     */
+    fun hitEnemy(enemy: Enemy, damage: Float, dirX: Float, dirY: Float, knockback: Float) {
+        if (enemy.takeHit(damage, dirX, dirY, knockback)) kills++
+    }
+
+    fun fireProjectile(
+        style: Projectile.Style,
+        x: Float, y: Float, dirX: Float, dirY: Float,
+        speed: Float, lifetime: Float, damage: Float, maxHits: Int, knockback: Float, hitRadius: Float,
+    ): Projectile {
+        val p = projectilePool.obtain()
+        p.init(style, x, y, dirX, dirY, speed, lifetime, damage, maxHits, knockback, hitRadius)
+        projectiles.add(p)
+        return p
+    }
+
+    /** 투사체 이동 → 주변 적(격자)과 충돌 → 끝난 것은 풀에 반환 (명세서 8장, 10.5) */
+    private fun updateProjectiles(dt: Float) {
+        var i = projectiles.size - 1
+        while (i >= 0) {
+            val p = projectiles[i]
+            // 유도 대상이 죽었으면 가장 가까운 적으로 다시 지정
+            if (p.isHoming && !p.hasValidTarget) p.setTarget(nearestEnemy(p.position))
+            p.update(dt)
+            if (kotlin.math.abs(p.position.x) > halfMapW + PROJECTILE_MAP_MARGIN ||
+                kotlin.math.abs(p.position.y) > halfMapH + PROJECTILE_MAP_MARGIN
+            ) p.expire()
+
+            if (!p.isDone) {
+                grid.query(p.position.x, p.position.y, p.hitRadius + maxEnemyRadius(), nearby)
+                for (j in nearby.indices) {
+                    val e = nearby[j]
+                    if (!e.alive || p.hasHit(e)) continue
+                    val r = p.hitRadius + e.radius
+                    if (e.position.dst2(p.position) > r * r) continue
+                    // 넉백 방향 = 투사체 진행 방향 (7.5)
+                    hitEnemy(e, p.damage, p.direction.x, p.direction.y, p.knockback)
+                    p.recordHit(e)
+                    if (p.isDone) break
+                }
+            }
+            if (p.isDone) {
+                projectiles.removeAt(i)
+                p.reset()
+                projectilePool.free(p)
+            }
+            i--
+        }
+    }
+
+    /** 죽은 적을 목록에서 빼고 풀에 돌려준다. (경험치 젬 드롭은 다음 커밋) */
+    private fun removeDeadEnemies() {
+        var i = enemies.size - 1
+        while (i >= 0) {
+            val e = enemies[i]
+            if (!e.alive) {
+                enemies.removeAt(i)
+                normalAlive--
+                e.reset()
+                enemyPool.free(e)
+            }
+            i--
+        }
+    }
+
     /** 무기 판정 범위에 더하는 적 반경 최댓값 (정예·보스는 C3) */
     private fun maxEnemyRadius(): Float = MAX_NORMAL_RADIUS
 
@@ -181,6 +294,9 @@ class World(val character: CharacterId) {
 
     private companion object {
         const val INITIAL_ENEMIES = 128
+        const val INITIAL_PROJECTILES = 64
+        /** 투사체가 맵 밖으로 이만큼 나가면 사라진다 (u) */
+        const val PROJECTILE_MAP_MARGIN = 1f
         /** 일반 적 A~D 중 가장 큰 충돌 반경 */
         val MAX_NORMAL_RADIUS = maxOf(
             GameConfig.ENEMY_A.radius, GameConfig.ENEMY_B.radius, GameConfig.ENEMY_C.radius, GameConfig.ENEMY_D.radius,

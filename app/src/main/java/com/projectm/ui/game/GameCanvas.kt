@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import com.projectm.config.GameConfig
 import com.projectm.game.GameViewModel
 import com.projectm.game.World
+import com.projectm.game.entities.Projectile
 import kotlin.math.ceil
 
 private val FLOOR = Color(GameConfig.FLOOR_COLOR)
@@ -38,6 +39,7 @@ fun GameCanvas(vm: GameViewModel, modifier: Modifier = Modifier) {
         drawFloor(world, scale)
         drawEnemies(world, scale)
         drawPlayer(world, scale, arrow)
+        drawProjectiles(world, scale)
     }
 }
 
@@ -97,6 +99,29 @@ private fun DrawScope.drawEnemies(world: World, scale: Float) {
     }
 }
 
+/** 투사체 (15장): 단검 = 흰 짧은 막대, 유도 구슬 = 하늘색 작은 원 + 옅은 빛 */
+private fun DrawScope.drawProjectiles(world: World, scale: Float) {
+    val list = world.projectiles
+    for (i in list.indices) {
+        val p = list[i]
+        if (outOfView(world, p.position.x, p.position.y, BLADE_HALF_LENGTH)) continue
+        val cx = sx(world, p.position.x, scale)
+        val cy = sy(world, p.position.y, scale)
+        when (p.style) {
+            Projectile.Style.Blade -> {
+                // 화면은 y 가 아래로 +, 세계 방향의 y 는 뒤집는다
+                val hx = p.direction.x * BLADE_HALF_LENGTH * scale
+                val hy = -p.direction.y * BLADE_HALF_LENGTH * scale
+                drawLine(Color.White, Offset(cx - hx, cy - hy), Offset(cx + hx, cy + hy), BLADE_WIDTH * scale)
+            }
+            Projectile.Style.Orb -> {
+                drawCircle(ORB_GLOW, radius = p.hitRadius * ORB_GLOW_RATIO * scale, center = Offset(cx, cy))
+                drawCircle(ORB_COLOR, radius = p.hitRadius * scale, center = Offset(cx, cy))
+            }
+        }
+    }
+}
+
 /**
  * 플레이어 (15장): 캐릭터 색 원 + 어두운 테두리 + 이동 방향 화살표 + 머리 위 체력 바.
  * 피격 무적 중에는 깜빡이고, 회피 무적 중에는 반투명하게 그린다.
@@ -141,6 +166,11 @@ private fun DrawScope.drawPlayer(world: World, scale: Float, arrow: Path) {
 
 /** 테두리 굵기: 반지름의 15% */
 private const val OUTLINE_RATIO = 1.15f
+private const val BLADE_HALF_LENGTH = 0.22f
+private const val BLADE_WIDTH = 0.08f
+private const val ORB_GLOW_RATIO = 1.5f
+private val ORB_COLOR = Color(0xFF6EC8FF)
+private val ORB_GLOW = Color(0x4D6EC8FF)
 private const val BLINK_PERIOD = 0.1f
 private const val DODGE_ALPHA = 0.5f
 private const val ARROW_TIP = 1.6f
