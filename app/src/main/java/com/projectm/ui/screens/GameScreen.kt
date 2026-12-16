@@ -80,7 +80,12 @@ fun GameScreen(character: CharacterId, runToken: Int, onExit: () -> Unit) {
     Box(Modifier.fillMaxSize().keepScreenOn()) {
         GameCanvas(vm, Modifier.fillMaxSize())
         TouchLayer(vm, Modifier.fillMaxSize())
-        Hud(seconds = vm.hudSeconds, onPause = { vm.pause("pause button") })
+        Hud(
+            seconds = vm.hudSeconds,
+            level = vm.hudLevel,
+            expProgress = { vm.hudExpProgress },
+            onPause = { vm.pause("pause button") },
+        )
         DodgeButton(vm)
         when (vm.phase) {
             Phase.Countdown -> CountdownOverlay(vm)

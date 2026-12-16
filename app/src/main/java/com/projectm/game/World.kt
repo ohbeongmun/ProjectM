@@ -2,8 +2,10 @@ package com.projectm.game
 
 import com.projectm.config.GameConfig
 import com.projectm.game.entities.Enemy
+import com.projectm.game.entities.Pickup
 import com.projectm.game.entities.Player
 import com.projectm.game.entities.Projectile
+import com.projectm.game.progression.Experience
 import com.projectm.game.progression.Inventory
 import com.projectm.game.progression.PlayerStats
 import com.projectm.game.weapons.WeaponId
@@ -50,6 +52,17 @@ class World(val character: CharacterId) {
     val inventory = Inventory().also {
         it.addWeapon(if (character == CharacterId.Assassin) WeaponId.Dagger else WeaponId.HomingOrb)
     }
+
+    val experience = Experience()
+
+    /** 아직 처리하지 않은 레벨업 횟수. 한 번에 여러 레벨이 오를 수 있다 (9.2) */
+    var pendingLevelUps = 0
+        private set
+
+    /** 맵 위 드롭. 순서를 유지한다 (오래된 젬부터 합치기 위해) */
+    val pickups = ArrayList<Pickup>(INITIAL_PICKUPS)
+    private val pickupPool = SimplePool(INITIAL_PICKUPS) { Pickup() }
+    private var expGemCount = 0
 
     /** 날아다니는 플레이어 투사체. 풀로 재사용한다 */
     val projectiles = ArrayList<Projectile>(INITIAL_PROJECTILES)
@@ -99,6 +112,7 @@ class World(val character: CharacterId) {
         for (i in weapons.indices) weapons[i].update(dt, this)
         updateProjectiles(dt)
         removeDeadEnemies()
+        updatePickups(dt)
 
         sortEnemiesForDraw()
 
@@ -257,12 +271,89 @@ class World(val character: CharacterId) {
         }
     }
 
-    /** 죽은 적을 목록에서 빼고 풀에 돌려준다. (경험치 젬 드롭은 다음 커밋) */
+    /** 처리한 레벨업 1회를 뺀다 (레벨업 패널에서 카드를 고른 뒤) */
+    fun consumeLevelUp() {
+        if (pendingLevelUps > 0) pendingLevelUps--
+    }
+
+    private fun dropPickup(kind: Pickup.Kind, x: Float, y: Float, value: Int) {
+        val p = pickupPool.obtain()
+        p.init(kind, x, y, value)
+        pickups.add(p)
+        if (kind == Pickup.Kind.Exp) expGemCount++
+    }
+
+    /** 맵 위 경험치 젬이 MAX_GEMS 를 넘으면 가장 오래된 젬들을 하나로 합친다 (9.1) */
+    private fun mergeOldGems() {
+        var toMerge = expGemCount - GameConfig.MAX_GEMS
+        if (toMerge <= 0) return
+        var target: Pickup? = null
+        var i = 0
+        while (i < pickups.size && toMerge > 0) {
+            val p = pickups[i]
+            // 끌려오는 중인 젬은 곧 획득되므로 건드리지 않는다
+            if (p.kind != Pickup.Kind.Exp || p.attracted) {
+                i++
+                continue
+            }
+            if (target == null) {
+                target = p
+                i++
+            } else {
+                target.value += p.value
+                pickups.removeAt(i)
+                p.reset()
+                pickupPool.free(p)
+                expGemCount--
+                toMerge--
+            }
+        }
+    }
+
+    /** 획득 범위 안이면 끌려오기 시작하고, 닿으면 획득한다 (9.1) */
+    private fun updatePickups(dt: Float) {
+        val range = stats.pickupRange
+        val range2 = range * range
+        val p0 = player.position
+        var i = pickups.size - 1
+        while (i >= 0) {
+            val p = pickups[i]
+            if (!p.attracted && p.position.dst2(p0) <= range2) p.attract()
+            if (p.attracted && p.pullToward(p0, GameConfig.PICKUP_PULL_SPEED, dt, player.radius)) {
+                collect(p)
+                pickups.removeAt(i)
+                p.reset()
+                pickupPool.free(p)
+            }
+            i--
+        }
+    }
+
+    private fun collect(p: Pickup) {
+        when (p.kind) {
+            Pickup.Kind.Exp -> {
+                expGemCount--
+                pendingLevelUps += experience.add(p.value)
+            }
+            Pickup.Kind.Heal -> player.heal(stats.maxHp * GameConfig.HEAL_ITEM_RATIO)
+        }
+    }
+
+    /**
+     * 죽은 적을 목록에서 빼고 풀에 돌려준다.
+     * 경험치 젬은 확정 드롭, 회복 아이템은 확률 (10.2).
+     */
     private fun removeDeadEnemies() {
         var i = enemies.size - 1
         while (i >= 0) {
             val e = enemies[i]
             if (!e.alive) {
+                val x = e.position.x
+                val y = e.position.y
+                if (e.exp > 0) dropPickup(Pickup.Kind.Exp, x, y, e.exp)
+                if (random.nextFloat() < GameConfig.NORMAL_HEAL_CHANCE) {
+                    dropPickup(Pickup.Kind.Heal, x - DROP_SPREAD, y, 0)
+                }
                 enemies.removeAt(i)
                 normalAlive--
                 e.reset()
@@ -270,6 +361,7 @@ class World(val character: CharacterId) {
             }
             i--
         }
+        mergeOldGems()
     }
 
     /** 무기 판정 범위에 더하는 적 반경 최댓값 (정예·보스는 C3) */
@@ -295,6 +387,9 @@ class World(val character: CharacterId) {
     private companion object {
         const val INITIAL_ENEMIES = 128
         const val INITIAL_PROJECTILES = 64
+        const val INITIAL_PICKUPS = 160
+        /** 한 번에 두 가지가 떨어질 때 겹치지 않게 띄우는 거리 (u) */
+        const val DROP_SPREAD = 0.2f
         /** 투사체가 맵 밖으로 이만큼 나가면 사라진다 (u) */
         const val PROJECTILE_MAP_MARGIN = 1f
         /** 일반 적 A~D 중 가장 큰 충돌 반경 */

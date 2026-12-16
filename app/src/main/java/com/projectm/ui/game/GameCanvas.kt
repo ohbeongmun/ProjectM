@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import com.projectm.config.GameConfig
 import com.projectm.game.GameViewModel
 import com.projectm.game.World
+import com.projectm.game.entities.Pickup
 import com.projectm.game.entities.Projectile
 import kotlin.math.ceil
 
@@ -37,6 +38,7 @@ fun GameCanvas(vm: GameViewModel, modifier: Modifier = Modifier) {
         world.camera.follow(world.player.position, world.mapWidth, world.mapHeight)
         val scale = size.height / world.camera.viewHeight
         drawFloor(world, scale)
+        drawPickups(world, scale, arrow)
         drawEnemies(world, scale)
         drawPlayer(world, scale, arrow)
         drawProjectiles(world, scale)
@@ -96,6 +98,35 @@ private fun DrawScope.drawEnemies(world: World, scale: Float) {
             radius = e.radius * scale,
             center = Offset(sx(world, e.position.x, scale), sy(world, e.position.y, scale)),
         )
+    }
+}
+
+/** 드롭 (15장): 경험치 젬 = 청록 마름모(합쳐진 젬은 크게), 회복 = 흰 십자. 마름모 Path 는 재사용한다 */
+private fun DrawScope.drawPickups(world: World, scale: Float, path: Path) {
+    val list = world.pickups
+    for (i in list.indices) {
+        val p = list[i]
+        if (outOfView(world, p.position.x, p.position.y, BIG_GEM_SIZE)) continue
+        val cx = sx(world, p.position.x, scale)
+        val cy = sy(world, p.position.y, scale)
+        when (p.kind) {
+            Pickup.Kind.Exp -> {
+                val s = (if (p.value >= BIG_GEM_VALUE) BIG_GEM_SIZE else GEM_SIZE) * scale
+                path.reset()
+                path.moveTo(cx - s, cy)
+                path.lineTo(cx, cy - s * GEM_TALL)
+                path.lineTo(cx + s, cy)
+                path.lineTo(cx, cy + s * GEM_TALL)
+                path.close()
+                drawPath(path, GEM_COLOR)
+            }
+            Pickup.Kind.Heal -> {
+                val arm = HEAL_ARM * scale
+                val thick = HEAL_THICK * scale
+                drawRect(Color.White, Offset(cx - arm, cy - thick), Size(arm * 2f, thick * 2f))
+                drawRect(Color.White, Offset(cx - thick, cy - arm), Size(thick * 2f, arm * 2f))
+            }
+        }
     }
 }
 
@@ -166,6 +197,13 @@ private fun DrawScope.drawPlayer(world: World, scale: Float, arrow: Path) {
 
 /** 테두리 굵기: 반지름의 15% */
 private const val OUTLINE_RATIO = 1.15f
+private const val GEM_SIZE = 0.1f
+private const val BIG_GEM_SIZE = 0.16f
+private const val BIG_GEM_VALUE = 10
+private const val GEM_TALL = 1.3f
+private const val HEAL_ARM = 0.16f
+private const val HEAL_THICK = 0.055f
+private val GEM_COLOR = Color(0xFF6FE3C1)
 private const val BLADE_HALF_LENGTH = 0.22f
 private const val BLADE_WIDTH = 0.08f
 private const val ORB_GLOW_RATIO = 1.5f

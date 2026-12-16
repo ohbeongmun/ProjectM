@@ -1,6 +1,7 @@
 package com.projectm.game
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -46,6 +47,11 @@ class GameViewModel : ViewModel() {
     // ---- HUD (값이 바뀔 때만 갱신) ----
     var hudSeconds by mutableIntStateOf(0)
         private set
+    var hudLevel by mutableIntStateOf(1)
+        private set
+    /** 경험치 바 진행도 0~1. HUD 는 그리기 람다 안에서만 읽는다 */
+    var hudExpProgress by mutableFloatStateOf(0f)
+        private set
 
     // ---- 코루틴 번호 (로그용). 재구성과 관계없이 이어지도록 여기 둔다 ----
     private var loopSeq = 0
@@ -66,6 +72,8 @@ class GameViewModel : ViewModel() {
         runId++
         frameTick = 0L
         hudSeconds = 0
+        hudLevel = 1
+        hudExpProgress = 0f
         resultVictory = false
         resultKills = 0
         Logs.state("run start run=$runId character=$character")
@@ -115,6 +123,9 @@ class GameViewModel : ViewModel() {
         frameTick++
         val seconds = world.time.toInt()
         if (seconds != hudSeconds) hudSeconds = seconds
+        val exp = world.experience
+        if (exp.level != hudLevel) hudLevel = exp.level
+        if (exp.progress != hudExpProgress) hudExpProgress = exp.progress
         if (phase == Phase.Playing && world.rules.isDecided) {
             showResult(if (world.player.isDead) "player dead" else "rules")
         }
