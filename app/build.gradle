@@ -14,7 +14,7 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        // libGDX판과 같은 ID: 설치하면 기존 앱을 덮어쓴다 (libGDX 모듈은 C4 에서 삭제)
+        // libGDX판과 같은 ID: 설치하면 기존 libGDX판 앱을 덮어쓴다
         applicationId = 'com.projectm'
         minSdk = 26
         targetSdk = 37

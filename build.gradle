@@ -1,6 +1,4 @@
-// libGDX 프로젝트 루트 빌드 파일 (gdx-liftoff 1.14.2.5 구조 기준)
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-
+// Project M 루트 빌드 파일. 모듈은 app 하나뿐이다 (libGDX 모듈은 C4 에서 삭제, 태그 libgdx-final 에 남아 있음)
 buildscript {
     repositories {
         gradlePluginPortal()
@@ -10,7 +8,7 @@ buildscript {
     dependencies {
         classpath "com.android.tools.build:gradle:$androidPluginVersion"
         classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlinVersion"
-        // Compose 컴파일러 (Compose판 app 모듈, 명세서 v3). Kotlin 과 같은 버전이어야 한다
+        // Compose 컴파일러 (app 모듈). Kotlin 과 같은 버전이어야 한다
         classpath "org.jetbrains.kotlin:compose-compiler-gradle-plugin:$kotlinVersion"
     }
 }
@@ -18,24 +16,4 @@ buildscript {
 subprojects {
     version = projectVersion
     ext.appName = 'ProjectM'
-}
-
-// core, lwjgl3: 일반 JVM(Kotlin) 모듈. android·app 은 AGP 9 내장 Kotlin을 쓴다
-configure(subprojects - project(':android') - project(':app')) {
-    apply plugin: 'java-library'
-    apply plugin: 'org.jetbrains.kotlin.jvm'
-
-    java {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
-    tasks.withType(JavaCompile).configureEach {
-        options.encoding = 'UTF-8'
-        options.release.set(17)
-    }
-    kotlin {
-        compilerOptions {
-            jvmTarget.set(JvmTarget.JVM_17)
-        }
-    }
 }

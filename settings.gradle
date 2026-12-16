@@ -20,5 +20,5 @@ dependencyResolutionManagement {
 
 rootProject.name = 'ProjectM'
 
-// app: Compose판 (명세서 v3). core·android·lwjgl3 은 libGDX판으로 C4 에서 지운다
-include 'core', 'android', 'lwjgl3', 'app'
+// app: Compose판 (명세서 v3). libGDX 모듈(core·android·lwjgl3)은 C4 에서 지웠고 태그 libgdx-final 에 남아 있다
+include 'app'

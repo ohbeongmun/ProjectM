@@ -1,6 +1,0 @@
-// 게임 공통 코드 모듈 (안드로이드·PC가 함께 쓴다)
-dependencies {
-    api "com.badlogicgames.gdx:gdx:$gdxVersion"
-    api "com.badlogicgames.gdx:gdx-freetype:$gdxVersion"
-    api "org.jetbrains.kotlin:kotlin-stdlib:$kotlinVersion"
-}
