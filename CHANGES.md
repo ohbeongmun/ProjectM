@@ -511,3 +511,26 @@
 ### 확인 결과
 - 매 커밋마다 `:app:assembleDebug`, `:app:lintDebug` 성공
 - 실행·Logcat 확인은 아직 하지 않음 (사용자가 실행)
+
+## C3 — 나머지 규칙 (2026-12-17, 일정 축소 적용)
+
+### 커밋
+- 38ff69e 패시브 4종 / e45d4f0 정예 / 041678a 보물상자·알림 코루틴 ③ / df59ff5 베기·오라 / ee8b293 최종 보스
+
+### 만든 것
+- 패시브 4종(힘·질풍·확장·가속)과 `PlayerStats.recalculate(inventory)` 합산, 레벨업 카드에 패시브 추가
+- 정예 A~D 7마리: 체력 15배·속도 0.8배·접촉 피해 2배·경험치 10배, 충돌 반경 0.5, 넉백 저항 0.5. 죽으면 경험치·회복·상자
+- 보물상자(직접 닿아야 획득, 게임 멈추지 않음)와 알림 코루틴 ③ `NoticeBanner` (`delay(2000)`, start/done/cancelled 로그)
+- 베기(부채꼴 90°)·오라(주변 원 틱 피해)
+- 최종 보스: 480초 등장, 돌진·원형 탄막·조준 연사, 체력 절반에서 2페이즈, 등장 후 180초 제한, 보스 HUD, 처치 = 승리 / 시간 초과 = 패배
+
+### 일정 축소로 뺀 것 (17장 순서, 명세서 18장에 기록)
+- 진화 무기 4종·상자 진화 보상, 정예 패턴·예고 표시, 보스 낙하 장판 패턴
+
+### 새 파일 (app/src/main/java/com/projectm/)
+- `game/entities/`: `Boss`, `EnemyBullet` / `game/weapons/`: `Slash`, `Aura` / `game/progression/`: `PassiveId`, `Chest`
+- `ui/game/`: `NoticeBanner`
+
+### 확인 결과
+- 매 커밋마다 `:app:assembleDebug`, `:app:lintDebug` 성공
+- 실행·Logcat 확인은 하지 않음 (사용자가 실행). 보스는 8분 지점에 나오므로 테스트 패널(C4)이 있어야 빠르게 확인 가능
