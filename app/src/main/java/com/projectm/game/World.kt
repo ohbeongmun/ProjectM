@@ -86,6 +86,9 @@ class World(val character: CharacterId) {
     /** 살아 있는 적 (그리기·충돌용). 그리기 순서를 위해 y 큰 순서로 정렬해 둔다 */
     val enemies = ArrayList<Enemy>(INITIAL_ENEMIES)
     private var normalAlive = 0
+    /** 다음에 나올 정예의 번호 (GameConfig.ELITE_SPAWNS) */
+    private var nextElite = 0
+    private val spawnPoint = Vec2()
     private val enemyPool = SimplePool(INITIAL_ENEMIES) { Enemy() }
     private var nextSerial = 1
 
@@ -105,6 +108,7 @@ class World(val character: CharacterId) {
 
         // 생성 → 적 이동 → 격자 다시 채우기 → 적끼리 밀어내기
         spawner.update(dt, time, camera, halfMapW, halfMapH, normalAlive, spawnFn)
+        spawnDueElites()
         for (i in enemies.indices) enemies[i].update(dt, player.position, halfMapW, halfMapH)
         rebuildGrid()
         separateEnemies(dt)
@@ -151,6 +155,21 @@ class World(val character: CharacterId) {
         enemy.init(spec, x, y, nextSerial++, GameConfig.KNOCKBACK_RESIST_NORMAL)
         enemies.add(enemy)
         normalAlive++
+    }
+
+    /** 정해진 시각이 된 정예를 화면 밖에서 내보낸다 (10.3). 일반 적 수에는 세지 않는다 */
+    private fun spawnDueElites() {
+        val list = GameConfig.ELITE_SPAWNS
+        while (nextElite < list.size && time >= list[nextElite].time) {
+            val spawn = list[nextElite++]
+            if (!spawner.pickSpawnPoint(camera, halfMapW, halfMapH, spawn.enemy.radius, spawnPoint)) continue
+            val enemy = enemyPool.obtain()
+            enemy.init(
+                spawn.enemy, spawnPoint.x, spawnPoint.y, nextSerial++,
+                GameConfig.KNOCKBACK_RESIST_ELITE, isElite = true,
+            )
+            enemies.add(enemy)
+        }
     }
 
     private fun rebuildGrid() {
@@ -367,11 +386,14 @@ class World(val character: CharacterId) {
                 val x = e.position.x
                 val y = e.position.y
                 if (e.exp > 0) dropPickup(Pickup.Kind.Exp, x, y, e.exp)
-                if (random.nextFloat() < GameConfig.NORMAL_HEAL_CHANCE) {
+                if (e.isElite) {
+                    // 정예: 회복 아이템 확정 (10.3)
+                    dropPickup(Pickup.Kind.Heal, x + DROP_SPREAD, y, 0)
+                } else if (random.nextFloat() < GameConfig.NORMAL_HEAL_CHANCE) {
                     dropPickup(Pickup.Kind.Heal, x - DROP_SPREAD, y, 0)
                 }
                 enemies.removeAt(i)
-                normalAlive--
+                if (!e.isElite) normalAlive--
                 e.reset()
                 enemyPool.free(e)
             }
@@ -380,7 +402,7 @@ class World(val character: CharacterId) {
         mergeOldGems()
     }
 
-    /** 무기 판정 범위에 더하는 적 반경 최댓값 (정예·보스는 C3) */
+    /** 무기 판정 범위에 더하는 적 반경 최댓값 */
     private fun maxEnemyRadius(): Float = MAX_NORMAL_RADIUS
 
     /**
@@ -408,9 +430,10 @@ class World(val character: CharacterId) {
         const val DROP_SPREAD = 0.2f
         /** 투사체가 맵 밖으로 이만큼 나가면 사라진다 (u) */
         const val PROJECTILE_MAP_MARGIN = 1f
-        /** 일반 적 A~D 중 가장 큰 충돌 반경 */
+        /** 일반 적 A~D·정예 중 가장 큰 충돌 반경 */
         val MAX_NORMAL_RADIUS = maxOf(
             GameConfig.ENEMY_A.radius, GameConfig.ENEMY_B.radius, GameConfig.ENEMY_C.radius, GameConfig.ENEMY_D.radius,
+            GameConfig.ELITE_RADIUS,
         )
     }
 }

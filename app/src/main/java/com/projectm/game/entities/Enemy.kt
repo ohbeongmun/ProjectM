@@ -35,6 +35,9 @@ open class Enemy {
     /** 도형 색 (0xAARRGGBB) */
     var color = 0L
         protected set
+    /** 정예면 true (일반 적 수에 세지 않고, 죽으면 상자를 떨어뜨린다) */
+    var isElite = false
+        private set
 
     /** 생성할 때마다 바뀌는 번호. 풀에서 재사용돼도 다른 적으로 구분된다 */
     var serial = 0
@@ -52,8 +55,9 @@ open class Enemy {
     /** 지금 접촉 피해. 돌진 중에는 패턴 피해로 바뀐다 (C3) */
     open val currentContactDamage: Float get() = contactDamage
 
-    fun init(spec: GameConfig.EnemySpec, x: Float, y: Float, serial: Int, knockResist: Float) {
+    fun init(spec: GameConfig.EnemySpec, x: Float, y: Float, serial: Int, knockResist: Float, isElite: Boolean = false) {
         setup(spec, x, y, serial)
+        this.isElite = isElite
         hp = spec.hp
         maxHp = spec.hp
         speed = spec.speed

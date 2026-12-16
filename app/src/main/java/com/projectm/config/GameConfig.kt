@@ -101,6 +101,47 @@ object GameConfig {
     val ENEMY_C = EnemySpec("C", hp = 60f, speed = 0.96f, contactDamage = 20f, exp = 3, radius = 0.3f, color = 0xFF9050D0)
     val ENEMY_D = EnemySpec("D", hp = 100f, speed = 1.44f, contactDamage = 24f, exp = 5, radius = 0.3f, color = 0xFF8C1E1E)
 
+    // ---- 정예 A~D (10.3). 일정이 밀려 패턴은 빼고 체력 높은 큰 적으로만 둔다 (17장) ----
+    /** 원본 일반 적 능력치에 곱하는 배율 */
+    const val ELITE_HP_MULT = 15f
+    const val ELITE_SPEED_MULT = 0.8f
+    const val ELITE_CONTACT_MULT = 2f
+    const val ELITE_EXP_MULT = 10
+    /** 정예 충돌 반경 */
+    const val ELITE_RADIUS = 0.5f
+    /** 정예 그리기 반경(지름 1.5u)과 흰 테두리 굵기 */
+    const val ELITE_DRAW_RADIUS = 0.75f
+    const val ELITE_BORDER_WIDTH = 0.1f
+    const val KNOCKBACK_RESIST_ELITE = 0.5f
+
+    private fun eliteOf(base: EnemySpec) = EnemySpec(
+        id = "E${base.id}",
+        hp = base.hp * ELITE_HP_MULT,
+        speed = base.speed * ELITE_SPEED_MULT,
+        contactDamage = base.contactDamage * ELITE_CONTACT_MULT,
+        exp = base.exp * ELITE_EXP_MULT,
+        radius = ELITE_RADIUS,
+        color = base.color,
+    )
+
+    val ELITE_A = eliteOf(ENEMY_A)
+    val ELITE_B = eliteOf(ENEMY_B)
+    val ELITE_C = eliteOf(ENEMY_C)
+    val ELITE_D = eliteOf(ENEMY_D)
+
+    /** [time] 초에 정예 [enemy] 한 마리가 나온다 (한 판 최대 7마리) */
+    class EliteSpawn(val time: Float, val enemy: EnemySpec)
+
+    val ELITE_SPAWNS = listOf(
+        EliteSpawn(60f, ELITE_A),
+        EliteSpawn(120f, ELITE_A),
+        EliteSpawn(180f, ELITE_B),
+        EliteSpawn(240f, ELITE_B),
+        EliteSpawn(300f, ELITE_C),
+        EliteSpawn(360f, ELITE_C),
+        EliteSpawn(420f, ELITE_D),
+    )
+
     // ---- 스폰 (10.4) ----
     class SpawnPhase(
         val start: Float,

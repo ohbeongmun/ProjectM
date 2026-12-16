@@ -92,11 +92,16 @@ private fun DrawScope.drawEnemies(world: World, scale: Float) {
     val enemies = world.enemies
     for (i in enemies.indices) {
         val e = enemies[i]
-        if (outOfView(world, e.position.x, e.position.y, e.radius)) continue
+        val drawRadius = if (e.isElite) GameConfig.ELITE_DRAW_RADIUS else e.radius
+        if (outOfView(world, e.position.x, e.position.y, drawRadius)) continue
+        val center = Offset(sx(world, e.position.x, scale), sy(world, e.position.y, scale))
+        // 정예: 원본 색 지름 1.5u 원 + 굵은 흰 테두리 (10.3)
+        if (e.isElite) drawCircle(Color.White, radius = drawRadius * scale, center = center)
+        val bodyRadius = if (e.isElite) drawRadius - GameConfig.ELITE_BORDER_WIDTH else e.radius
         drawCircle(
             if (e.flashTimeLeft > 0f) Color.White else Color(e.color),
-            radius = e.radius * scale,
-            center = Offset(sx(world, e.position.x, scale), sy(world, e.position.y, scale)),
+            radius = bodyRadius * scale,
+            center = center,
         )
     }
 }
