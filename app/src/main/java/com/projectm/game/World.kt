@@ -7,6 +7,8 @@ import com.projectm.game.entities.Player
 import com.projectm.game.entities.Projectile
 import com.projectm.game.progression.Experience
 import com.projectm.game.progression.Inventory
+import com.projectm.game.progression.LevelUp
+import com.projectm.game.progression.LevelUpChoice
 import com.projectm.game.progression.PlayerStats
 import com.projectm.game.weapons.WeaponId
 import kotlin.math.min
@@ -271,8 +273,19 @@ class World(val character: CharacterId) {
         }
     }
 
-    /** 처리한 레벨업 1회를 뺀다 (레벨업 패널에서 카드를 고른 뒤) */
-    fun consumeLevelUp() {
+    private val levelUp = LevelUp(random)
+
+    /** 레벨업 카드 후보 (레벨업 패널을 열 때, 카드 묶음마다 한 번) */
+    fun rollLevelUp(): List<LevelUpChoice> = levelUp.roll(inventory)
+
+    /** 고른 카드를 적용하고 대기 중인 레벨업을 하나 줄인다 (9.2) */
+    fun applyLevelUp(choice: LevelUpChoice) {
+        when (choice.kind) {
+            LevelUpChoice.Kind.WeaponUp -> choice.weapon?.let { inventory.levelUpWeapon(it) }
+            LevelUpChoice.Kind.NewWeapon -> choice.weapon?.let { inventory.addWeapon(it) }
+            LevelUpChoice.Kind.Heal -> player.heal(stats.maxHp * GameConfig.LEVEL_UP_FALLBACK_HEAL_RATIO)
+        }
+        stats.recalculate()
         if (pendingLevelUps > 0) pendingLevelUps--
     }
 

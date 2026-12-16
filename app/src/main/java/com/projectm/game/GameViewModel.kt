@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import com.projectm.Logs
+import com.projectm.game.progression.LevelUpChoice
 
 /**
  * 한 판의 상태를 들고 있는 ViewModel (명세서 4.2). 화면 구성이 바뀌어 액티비티가 다시 만들어져도 판이 유지된다.
@@ -38,6 +39,10 @@ class GameViewModel : ViewModel() {
 
     /** 결과 (Result 단계에서만 의미 있음) */
     var resultVictory by mutableStateOf(false)
+        private set
+
+    /** 레벨업 패널의 카드. LevelUp 단계에서만 의미 있음 */
+    var levelUpCards by mutableStateOf<List<LevelUpChoice>>(emptyList())
         private set
 
     /** 처치 수 (Result 단계에서 표시) */
@@ -126,8 +131,30 @@ class GameViewModel : ViewModel() {
         val exp = world.experience
         if (exp.level != hudLevel) hudLevel = exp.level
         if (exp.progress != hudExpProgress) hudExpProgress = exp.progress
-        if (phase == Phase.Playing && world.rules.isDecided) {
-            showResult(if (world.player.isDead) "player dead" else "rules")
+        if (phase == Phase.Playing) {
+            if (world.rules.isDecided) {
+                showResult(if (world.player.isDead) "player dead" else "rules")
+            } else if (world.pendingLevelUps > 0) {
+                // 레벨업: 게임을 멈추고(루프 취소) 카드 3장을 보여 준다 (3.1)
+                levelUpCards = world.rollLevelUp()
+                setPhase(Phase.LevelUp, "level up lv=${world.experience.level}")
+            }
+        }
+    }
+
+    /**
+     * 레벨업 카드를 고른다. 대기 중인 레벨업이 더 있으면 카드를 새로 뽑아 패널을 이어 보여 주고,
+     * 없으면 Playing 으로 돌아가 게임 루프가 새 코루틴으로 다시 시작한다.
+     */
+    fun pickLevelUpCard(index: Int) {
+        if (phase != Phase.LevelUp) return
+        val card = levelUpCards.getOrNull(index) ?: return
+        world.applyLevelUp(card)
+        Logs.state("level-up pick kind=${card.kind} weapon=${card.weapon} pending=${world.pendingLevelUps}")
+        if (world.pendingLevelUps > 0) {
+            levelUpCards = world.rollLevelUp()
+        } else {
+            setPhase(Phase.Playing, "level-up picked")
         }
     }
 

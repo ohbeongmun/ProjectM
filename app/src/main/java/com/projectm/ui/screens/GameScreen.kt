@@ -32,6 +32,7 @@ import com.projectm.ui.game.DodgeButton
 import com.projectm.ui.game.CountdownOverlay
 import com.projectm.ui.game.GameCanvas
 import com.projectm.ui.game.Hud
+import com.projectm.ui.game.LevelUpPanel
 import com.projectm.ui.game.PausePanel
 import com.projectm.ui.game.ResultPanel
 import com.projectm.ui.game.TouchLayer
@@ -100,7 +101,8 @@ fun GameScreen(character: CharacterId, runToken: Int, onExit: () -> Unit) {
                 onQuitCancelled = { confirmQuit = false },
             )
             Phase.Result -> ResultPanel(vm.resultVictory, vm.hudSeconds, vm.resultKills, onMainMenu = onExit)
-            Phase.Playing, Phase.LevelUp -> Unit
+            Phase.LevelUp -> LevelUpPanel(vm.levelUpCards, onPick = vm::pickLevelUpCard)
+            Phase.Playing -> Unit
         }
     }
 }
